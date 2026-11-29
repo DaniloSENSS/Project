@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Uber Black Reel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:'Inter Display','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden;background:#030303}
+
+/* ---------- ROOM (full mode) ---------- */
+#cam{position:absolute;inset:0;transform-origin:540px 960px;perspective:1900px;perspective-origin:540px 820px}
+#wall{position:absolute;inset:-300px;background:#050506}
+#wallGlow{position:absolute;left:-200px;top:-260px;width:1480px;height:1900px;
+  background:radial-gradient(ellipse 50% 48% at 50% 52%,rgba(205,215,240,1) 0%,rgba(150,165,200,.35) 40%,rgba(0,0,0,0) 72%)}
+#led{position:absolute;left:-300px;top:-200px;width:900px;height:900px;
+  background:radial-gradient(circle at 45% 45%,rgba(140,170,255,.30),rgba(0,0,0,0) 60%)}
+#shelf{position:absolute;left:-40px;top:560px;width:250px;height:520px;background:linear-gradient(90deg,#060606,#0e0e10);border-radius:6px}
+#desk{position:absolute;left:-300px;right:-300px;top:1300px;bottom:-300px;background:linear-gradient(180deg,#0d0d0f 0%,#050505 40%,#020202 100%)}
+#spill{position:absolute;left:60px;top:1240px;width:960px;height:420px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 30%,rgba(210,220,245,1),rgba(0,0,0,0) 65%);filter:blur(20px)}
+#monWrap{position:absolute;left:190px;top:130px;width:700px;height:1229px;transform-style:preserve-3d}
+#stand{position:absolute;left:300px;top:1180px;width:100px;height:170px;background:linear-gradient(90deg,#0b0b0b,#1a1a1c,#0b0b0b)}
+#standBase{position:absolute;left:180px;top:1330px;width:340px;height:40px;border-radius:50%;background:#0d0d0e}
+#monitor{position:absolute;inset:0;background:#08080a;border-radius:10px;padding:10px;transform-origin:50% 50%}
+#mscreen{position:relative;width:680px;height:1209px;overflow:hidden;border-radius:2px;background:#000}
+#glare{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 35%,rgba(255,255,255,0) 70%,rgba(255,255,255,.04) 100%);pointer-events:none}
+#lift{position:absolute;inset:0;background:#3a3d44;mix-blend-mode:screen;opacity:.16;pointer-events:none}
+#kbd{position:absolute;left:-60px;top:1390px;width:700px;height:300px;transform:rotateX(58deg) rotateZ(-5deg);transform-origin:50% 50%}
+#kbdBody{position:absolute;inset:0;border-radius:22px;background:#0c0c0d;padding:18px;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(5,1fr);gap:7px;
+  box-shadow:0 0 0 2px #1a1a1c}
+.key{border-radius:7px;background:#161618;box-shadow:inset 0 -4px 0 rgba(0,0,0,.6)}
+#mouse{position:absolute;left:770px;top:1500px;width:170px;height:250px;border-radius:48% 48% 46% 46%/40% 40% 60% 60%;
+  background:radial-gradient(ellipse at 45% 30%,#202024,#0a0a0b 70%);transform:rotateX(52deg) rotateZ(-12deg)}
+#mouseLed{position:absolute;left:58px;top:105px;width:54px;height:54px;border-radius:50%;border:5px solid #fff}
+#mouseEdge{position:absolute;inset:-2px;border-radius:inherit;border:3px solid rgba(255,255,255,.0)}
+#grain{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:.10;mix-blend-mode:overlay;pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 65% at 50% 48%,rgba(0,0,0,0) 55%,rgba(0,0,0,.75) 100%);pointer-events:none}
+#cap{position:absolute;left:0;right:0;top:178px;text-align:center;color:#fff;font-family:'Inter',sans-serif;font-weight:800;font-size:60px;line-height:1.1;letter-spacing:-.5px;
+  text-shadow:0 0 3px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.75),0 0 28px rgba(0,0,0,.55)}
+
+/* ---------- SCREEN (the motion graphic) ---------- */
+#screen{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;transform-origin:0 0;background:#0c0c0c}
+#sbg{position:absolute;inset:0}
+.bgB{background:radial-gradient(ellipse 70% 55% at 50% 46%,#2a2b2d 0%,#141415 55%,#09090a 100%)}
+.bgW{background:radial-gradient(ellipse 75% 60% at 50% 45%,#ffffff 0%,#f0f0f0 60%,#dcdcdc 100%)}
+.pt{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;filter:blur(2px)}
+.scene{position:absolute;inset:0;display:none}
+.t{position:absolute;font-weight:900;letter-spacing:-.035em;line-height:.98;color:#fff}
+.t.c{left:0;right:0;text-align:center}
+.W .t{color:#0b0b0b}
+.w{display:inline-block;opacity:0;will-change:transform}
+.g{color:#06C167}
+.W .g{color:#04A257}
+.glow{text-shadow:0 0 50px rgba(255,255,255,.55)}
+.dim{color:#9a9a9a;font-weight:700}
+.pill{background:#fff;color:#000;border-radius:200px;padding:8px 54px 18px;font-weight:900}
+.badge{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:40px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;font-size:84px;
+  box-shadow:0 30px 60px rgba(0,0,0,.45);font-family:'Noto Color Emoji'}
+.sticker{position:absolute;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;background:#06C167;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:900;box-shadow:0 25px 50px rgba(0,0,0,.3);border:8px dashed rgba(0,0,0,.18)}
+.sticker b{font-size:86px;letter-spacing:-.04em;line-height:.9}.sticker span{font-size:40px;letter-spacing:.04em}
+.cal{position:absolute;width:200px;height:220px;margin:-110px 0 0 -100px;border-radius:30px;background:#fff;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.3);text-align:center}
+.cal .h{background:#000;color:#fff;font-size:34px;font-weight:800;padding:10px 0;letter-spacing:.1em}
+.cal .n{font-size:116px;font-weight:900;letter-spacing:-.05em;color:#000;line-height:1.25}
+.chart{position:absolute;left:90px;top:1010px;width:400px;height:330px;border-radius:34px;background:#1a1a1b;border:2px solid #2a2a2b;padding:26px 28px}
+.chart .l1{font-size:26px;color:#8a8a8a;font-weight:700;font-family:Inter}
+.chart .l2{font-size:44px;color:#fff;font-weight:900;letter-spacing:-.03em}
+.chart .l2 s{color:#777;font-size:30px;margin-right:10px}
+
+/* ---------- PHONE ---------- */
+#phone{position:absolute;left:0;top:0;width:400px;height:830px;transform-origin:200px 415px}
+#phShadow{position:absolute;left:30px;top:60px;width:340px;height:760px;border-radius:60px;background:rgba(0,0,0,.55);filter:blur(40px);transform:translate(20px,40px)}
+.pframe{position:absolute;inset:0;border-radius:64px;background:linear-gradient(145deg,#6b6b70,#1c1c1e 35%,#2c2c2f 70%,#5a5a5f);padding:10px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+.pscr{position:relative;width:100%;height:100%;border-radius:55px;overflow:hidden;background:#000}
+.island{position:absolute;top:13px;left:50%;width:112px;height:33px;margin-left:-56px;border-radius:20px;background:#000;z-index:9}
+.ui{position:absolute;inset:0;padding:56px 18px 0;font-family:'Inter',sans-serif}
+.ui.dark{background:#000;color:#fff}
+.ui.light{background:#fff;color:#000}
+.sb{position:absolute;top:19px;left:34px;right:30px;display:flex;justify-content:space-between;font-size:16px;font-weight:700}
+.bat{width:27px;height:13px;border:2px solid currentColor;border-radius:4px;position:relative;opacity:.9}
+.bat:after{content:'';position:absolute;left:1px;top:1px;bottom:1px;width:70%;background:currentColor;border-radius:1px}
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.logo{font-size:32px;font-weight:600;letter-spacing:-1.2px}
+.av{width:36px;height:36px;border-radius:50%;background:#3a3a3c}
+.light .av{background:#d9d9d9}
+.promo{margin-top:12px;height:150px;border-radius:20px;background:linear-gradient(135deg,#1e1e20,#000 70%);border:1px solid #333;color:#fff;padding:14px 16px;position:relative;overflow:hidden}
+.promo .p1{font-size:14px;font-weight:800;letter-spacing:1.5px}
+.promo .p2{font-size:62px;font-weight:900;letter-spacing:-3px;line-height:1;margin-top:6px}
+.promo .p2 small{font-size:22px;letter-spacing:0;margin-left:4px}
+.promo .p3{font-size:13px;font-weight:600;opacity:.7;margin-top:4px}
+.promo .car{position:absolute;right:8px;bottom:-2px;font-size:78px;font-family:'Noto Color Emoji';transform:scaleX(-1)}
+.promo .tagG{position:absolute;right:14px;top:14px;background:#06C167;color:#000;font-size:12px;font-weight:900;padding:3px 8px;border-radius:7px}
+.search{margin-top:14px;height:54px;border-radius:27px;background:#1c1c1e;display:flex;align-items:center;padding:0 10px 0 18px;font-size:20px;font-weight:700;gap:10px}
+.light .search{background:#eeeeee}
+.search .mag{width:16px;height:16px;border:3px solid currentColor;border-radius:50%;position:relative}
+.search .mag:after{content:'';position:absolute;width:3px;height:8px;background:currentColor;right:-5px;bottom:-7px;transform:rotate(-45deg)}
+.search .now{margin-left:auto;background:#2e2e30;border-radius:18px;font-size:13px;padding:8px 12px}
+.light .search .now{background:#fff}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 10px;font-size:18px;font-weight:800}
+.sec span{font-size:12px;font-weight:600;opacity:.6}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{position:relative;height:86px;border-radius:15px;background:#1c1c1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.light .tile{background:#f1f1f1}
+.tile .ti{font-size:36px;font-family:'Noto Color Emoji';line-height:1.1}
+.tile .tl{font-size:12px;font-weight:700}
+.tile .tag{position:absolute;top:-7px;right:-4px;background:#06C167;color:#000;font-size:10px;font-weight:900;padding:2px 5px;border-radius:6px}
+.tile.on{background:#06C167;color:#000;transform:scale(1.13);box-shadow:0 0 0 3px #fff,0 10px 20px rgba(0,0,0,.4);z-index:2}
+.tile.on .tag{background:#000;color:#06C167}
+.deal{margin-top:14px;border-radius:16px;background:#1c1c1e;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.light .deal{background:#f1f1f1}
+.deal .dt{font-size:18px;font-weight:800}.deal .ds{font-size:12px;opacity:.6;font-weight:600}
+.deal .dpx{text-align:right}.deal s{font-size:12px;opacity:.5;display:block}.deal b{font-size:25px;font-weight:900;color:#06C167}
+.light .deal b{color:#04A257}
+.map{margin-top:12px;height:130px;border-radius:16px;overflow:hidden;background:#121214;position:relative}
+.light .map{background:#e9edf0}
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;justify-content:space-around;padding-top:10px;font-size:11px;font-weight:700;border-top:1px solid #222;background:inherit}
+.light .nav{border-top-color:#e4e4e4}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.55}
+.nav div:first-child{opacity:1}
+.nav i{width:22px;height:22px;border-radius:6px;background:currentColor;display:block}
+</style></head>
+<body>
+<div id="stage"></div>
+
+<template id="tplPhoneUI">
+  <div class="sb"><span>9:41</span><div class="bat"></div></div>
+  <div class="hdr"><div class="logo">Uber</div><div class="av"></div></div>
+  <div class="promo"><div class="p1">BLACK FRIDAY</div><div class="p2">50%<small>OFF</small></div><div class="p3">em viagens selecionadas</div><div class="tagG">SÓ HOJE</div><div class="car">🚗</div></div>
+  <div class="search"><div class="mag"></div>Para onde?<div class="now">🕒 Agora</div></div>
+  <div class="sec">Sugestões <span>Ver tudo</span></div>
+  <div class="tiles">
+    <div class="tile"><div class="ti">🚗</div><div class="tl">Viagem</div><div class="tag">-50%</div></div>
+    <div class="tile"><div class="ti">🏍️</div><div class="tl">Moto</div><div class="tag">-40%</div></div>
+    <div class="tile"><div class="ti">📦</div><div class="tl">Flash</div></div>
+    <div class="tile"><div class="ti">📅</div><div class="tl">Reserva</div></div>
+  </div>
+  <div class="deal"><div><div class="dt">UberX · 3 min</div><div class="ds">Preço Black Friday</div></div><div class="dpx"><s>R$ 11,80</s><b>R$ 5,90</b></div></div>
+  <div class="map"><svg width="346" height="130" viewBox="0 0 346 130">
+    <g stroke="currentColor" stroke-opacity=".16" stroke-width="7" fill="none">
+      <path d="M-10 30 L360 50"/><path d="M-10 95 L360 80"/><path d="M60 -10 L90 140"/><path d="M200 -10 L180 140"/><path d="M290 -10 L320 140"/></g>
+    <path d="M75 100 L88 52 L190 62 L250 40" stroke="#06C167" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="75" cy="100" r="8" fill="currentColor"/><rect x="242" y="32" width="16" height="16" fill="currentColor"/></svg></div>
+  <div class="nav"><div><i></i>Início</div><div><i></i>Serviços</div><div><i></i>Atividade</div><div><i></i>Conta</div></div>
+</template>
+
+<script>
+const DUR = 30.5, FPS = 30;
+const MODE = new URLSearchParams(location.search).get('mode') || 'full';
+const GREEN = '#06C167';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const back = p => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+const $ = (s, r = document) => r.querySelector(s);
+const T = (txt, d, cls = '') => `<span class="w ${cls}" data-d="${d}">${txt}</span>`;
+
+/* ---------------- build DOM ---------------- */
+const stage = $('#stage');
+const screen = document.createElement('div'); screen.id = 'screen';
+screen.innerHTML = `<div id="sbg" class="bgB"></div><div id="pts"></div><div id="scenes"></div>
+  <div id="phone"><div id="phShadow"></div><div class="pframe"><div class="pscr"><div class="island"></div>
+  <div class="ui light" id="uiL"></div><div class="ui dark" id="uiD"></div></div></div></div><div id="scenesTop"></div>`;
+const tpl = $('#tplPhoneUI').innerHTML;
+$('#uiL', screen).innerHTML = tpl; $('#uiD', screen).innerHTML = tpl;
+
+if (MODE === 'full') {
+  stage.innerHTML = `<div id="cam"><div id="wall"></div><div id="led"></div><div id="wallGlow"></div><div id="shelf"></div>
+    <div id="desk"></div><div id="spill"></div>
+    <div id="monWrap"><div id="stand"></div><div id="standBase"></div><div id="monitor"><div id="mscreen"><div id="lift"></div><div id="glare"></div></div></div></div>
+    <div id="kbd"><div id="kbdBody"></div></div><div id="mouse"><div id="mouseEdge"></div><div id="mouseLed"></div></div></div>
+    <canvas id="grain" width="540" height="960"></canvas><div id="vig"></div>
+    <div id="cap">POV: Talvez o Claude<br>roube meu emprego...</div>`;
+  const ms = $('#mscreen'); ms.insertBefore(screen, ms.firstChild);
+  screen.style.transform = `scale(${680 / 1080})`;
+  const kb = $('#kbdBody'); for (let i = 0; i < 75; i++) { const k = document.createElement('div'); k.className = 'key'; kb.appendChild(k); }
+} else {
+  stage.appendChild(screen);
+}
+
+/* particles */
+const pts = []; { const r = rng(7); const box = $('#pts', screen);
+  for (let i = 0; i < 34; i++) { const d = document.createElement('div'); d.className = 'pt'; box.appendChild(d);
+    const s = 4 + r() * 12; d.style.width = d.style.height = s + 'px';
+    pts.push({ el: d, x: r() * 1080, y: r() * 1920, vx: (r() - .5) * 30, vy: -10 - r() * 30, o: .15 + r() * .5, ph: r() * 6 }); } }
+
+/* ---------------- scenes ---------------- */
+const S = [];
+function scene(a, b, bg, html, fn, top = false) { S.push({ a, b, bg, html, fn, top }); }
+
+let phoneState;
+function P(o) { phoneState = Object.assign({ x: 540, y: 1000, s: .7, ry: 0, rx: 0, rz: 0, op: 1, dark: 1, hl: -1, blur: 0 }, o); }
+const enterX = (lt, from, to, dur = .45) => lerp(from, to, back(clamp(lt / dur)));
+const popS = (lt, s, d = 0, dur = .45) => s * back(clamp((lt - d) / dur));
+
+// 0) intro: empty dark screen while camera rises
+scene(0, .9, 'B', ``, lt => {});
+
+// 1) Pediu um Black?
+scene(.9, 2.6, 'B', `<div class="t c" style="top:540px;font-size:118px">${T('Pediu um', .45)}<br>${T('Black?', .7, 'glow')}</div>`,
+  lt => P({ x: 540, y: 1180, s: popS(lt, .58), ry: 15 * Math.sin(lt * 2), rx: 6 }));
+
+// 2) O app tá todo PRETO
+scene(2.6, 4.3, 'B', `<div class="t" style="left:70px;top:720px;font-size:128px">${T('O app', .08)}<br>${T('tá todo', .28)}<br>${T('PRETO', .55, 'glow')}</div>`,
+  lt => P({ x: enterX(lt, 1350, 790), y: 1010, s: .78, ry: -24, rx: 8, rz: 4 }));
+
+// 3) Calma, não quebrou!
+scene(4.3, 5.9, 'W', `<div class="t" style="left:500px;top:760px;font-size:118px">${T('Calma,', .08)}<br>${T('não', .55)}<br>${T('quebrou!', .72)}</div>`,
+  lt => P({ x: enterX(lt, -300, 280), y: 1000, s: .64, ry: 22, rx: 6, rz: -3 }));
+
+// 4) BLACK FRIDAY
+scene(5.9, 7.4, 'B', `<div class="t" style="left:440px;top:770px;font-size:150px">${T('BLACK', .05, 'glow')}<br>${T('FRIDAY', .2, 'glow')}<br><span style="font-size:70px">${T('na Uber', .6, 'g')}</span></div>`,
+  lt => P({ x: 250, y: enterX(lt, 1500, 1000), s: .6, ry: 22, rx: 8, rz: -5 }));
+
+// 5) e o app ganhou cara nova!
+scene(7.4, 8.6, 'B', `<div class="t" style="left:440px;top:800px;font-size:104px">${T('e o app', .05)}<br>${T('ganhou', .2)}<br>${T('cara nova!', .4, 'g')}</div>`,
+  lt => P({ x: 250, y: 1000, s: .6, ry: lerp(22, 8, eo(clamp(lt / 1.2))), rx: 8, rz: -5 }));
+
+// 6) category carousel
+const CATS = [['Viagem', '🚗', '📍'], ['Moto', '🏍️', '⚡'], ['Flash', '📦', '🏠'], ['Reserva', '📅', '✈️']];
+scene(8.6, 11.8, 'B', CATS.map((c, i) => `<div class="cat" data-i="${i}" style="display:none">
+    <div class="t c" style="top:440px;font-size:156px">${T(c[0], 0, 'glow')}</div>
+    <div class="badge" style="left:175px;top:960px"><span class="w" data-d=".12">${c[1]}</span></div>
+    <div class="badge" style="left:905px;top:1180px"><span class="w" data-d=".2">${c[2]}</span></div></div>`).join(''),
+  (lt, el) => {
+    const k = clamp(Math.floor(lt / .8), 0, 3);
+    el.querySelectorAll('.cat').forEach((c, i) => { c.style.display = i === k ? 'block' : 'none'; if (i === k) words(c, lt - k * .8); });
+    const kick = back(clamp((lt - k * .8) / .3));
+    P({ x: 540, y: 1100, s: .86 * lerp(.94, 1, kick), ry: -12 + 8 * Math.sin(lt * 1.6), rx: 6, hl: k });
+  }, true);
+
+// 7) com até 50%
+scene(11.8, 13.4, 'W', `<div class="t" style="left:60px;top:700px;font-size:86px">${T('com até', .05)}<br><span style="font-size:300px">${T('50%', .25, 'g')}</span></div>
+   <div class="sticker" style="left:560px;top:1380px"><div class="w" data-d=".65" style="text-align:center"><b>50%</b><br><span>OFF</span></div></div>`,
+  lt => P({ x: enterX(lt, 1400, 770), y: 1040, s: .72, ry: -22, rx: 8, rz: 5 }), true);
+
+// 8) whip transition
+scene(13.4, 14.1, 'W', ``, lt => { const p = eio(clamp(lt / .7)); P({ x: lerp(770, -500, p), y: 1040, s: .72, ry: -22, rz: 5, blur: 30 * Math.sin(Math.PI * p) }); });
+
+// 9) Tem viagem a partir de R$ 5,90
+scene(14.1, 15.7, 'B', `<div class="t" style="left:60px;top:720px;font-size:100px">${T('Tem viagem', .05)}<br>${T('a partir de', .3, 'dim')}<br><span style="font-size:160px">${T('R$ 5,90', .55, 'g')}</span></div>`,
+  lt => P({ x: enterX(lt, 1400, 800), y: 1060, s: .7, ry: -22, rx: 8, rz: 4 }));
+
+// 10) quem é do Uber One
+scene(15.7, 17.2, 'B', `<div class="t" style="left:60px;top:760px;font-size:100px">${T('quem é do', .05)}<br><div style="height:30px"></div>${T('Uber One', .3, 'pill')}<br><div style="height:30px"></div><span style="font-size:58px">${T('paga ainda menos', .7, 'dim')}</span></div>`,
+  lt => P({ x: 800, y: 1060, s: .7, ry: lerp(-22, -10, eo(clamp(lt / 1.4))), rx: 8, rz: 4 }), true);
+
+// 11) ainda ganha cashback
+scene(17.2, 18.7, 'B', `<div class="t" style="left:60px;top:760px;font-size:100px">${T('ainda ganha', .05)}<br><span style="font-size:136px">${T('cashback', .3, 'g glow')}</span><br><span style="font-size:58px">${T('em toda viagem', .65, 'dim')}</span></div>
+   <div class="badge" style="left:930px;top:820px;background:${GREEN};font-family:Inter;font-weight:900;font-size:80px;color:#000"><span class="w" data-d=".5">%</span></div>`,
+  lt => P({ x: 800, y: 1060, s: .7, ry: -10 - 6 * Math.sin(lt * 2), rx: 8, rz: 4 }), true);
+
+// 12) Mas CORRE!
+scene(18.7, 20.1, 'W', `<div class="t c" style="top:470px;font-size:96px">${T('Mas', .05)}<br><span style="font-size:240px">${T('CORRE!', .22)}</span></div>`,
+  lt => { const sh = lt > .3 ? Math.sin(lt * 70) * 3 * Math.max(0, 1 - (lt - .3)) : 0; P({ x: 540 + sh * 3, y: enterX(lt, 1900, 1240, .5), s: .66, rx: 10, rz: sh }); });
+
+// 13) a promo acaba domingo
+scene(20.1, 21.7, 'W', `<div class="t c" style="top:470px;font-size:96px">${T('a promo acaba', .05)}<br><span style="font-size:190px">${T('domingo', .3, 'g')}</span></div>
+   <div class="cal" style="left:800px;top:1500px"><div class="w" data-d=".6" style="display:block"><div class="h">NOV</div><div class="n">29</div></div></div>`,
+  lt => P({ x: 520, y: 1250, s: .66, ry: 10, rx: 10, rz: -8 + 3 * eo(clamp(lt)) }), true);
+
+// 14) phone turns from white to black
+scene(21.7, 23.0, 'W', ``,
+  lt => P({ x: 540, y: 1000, s: lerp(.8, .98, eo(clamp(lt / 1.3))), ry: lerp(40, 0, eo(clamp(lt / .8))), rx: lerp(18, 4, eo(clamp(lt / .8))), rz: lerp(-12, 0, eo(clamp(lt / .8))), dark: eio(clamp((lt - .6) / .5)) }));
+
+// 15) O branco virou PRETO
+scene(23.0, 24.6, 'B', `<div class="t c" style="top:450px;font-size:112px">${T('O branco', .05)}<br>${T('virou', .3)} ${T('PRETO', .45, 'glow')}</div>`,
+  lt => P({ x: 540, y: 1190, s: .72, ry: 14 * Math.sin(lt * 1.5), rx: 8 }));
+
+// 16) e o preço despencou
+scene(24.6, 26.2, 'B', `<div class="t c" style="top:450px;font-size:112px">${T('e o preço', .05)}<br><span style="font-size:150px">${T('despencou', .25, 'g')}</span></div>
+  <div class="chart w" data-d=".45"><div class="l1">UberX · centro</div><div class="l2"><s>R$ 11,80</s>R$ 5,90</div>
+   <svg width="344" height="170" viewBox="0 0 344 170" style="margin-top:14px"><path id="chartPath" d="M10 30 L80 40 L130 28 L190 70 L240 64 L300 140 L330 150" stroke="${GREEN}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="520" stroke-dashoffset="520"/>
+   <circle id="chartDot" cx="330" cy="150" r="13" fill="${GREEN}" opacity="0"/></svg></div>`,
+  (lt, el) => { const p = eio(clamp((lt - .55) / .8)); $('#chartPath', el).setAttribute('stroke-dashoffset', 520 * (1 - p)); $('#chartDot', el).setAttribute('opacity', p > .95 ? 1 : 0);
+    P({ x: 790, y: 1180, s: .68, ry: -18, rx: 8, rz: 4 }); }, true);
+
+// 17) Pensou em Black? (fade)
+scene(26.2, 28.2, 'B', `<div class="t c" id="pens" style="top:900px;font-size:66px;font-weight:800">Pensou em Black?</div>`,
+  (lt, el) => { const o = eo(clamp((lt - .35) / 1.1)); const e = $('#pens', el); e.style.opacity = o; e.style.filter = `blur(${(1 - o) * 14}px)`; e.style.transform = `scale(${lerp(.92, 1, o)})`; });
+
+// 18) Chama Uber
+scene(28.2, DUR + 1, 'B', `<div class="t c" style="top:680px;font-size:60px;font-weight:800">Pensou em Black?</div>
+  <div class="t c" style="top:780px;font-size:120px">${T('Chama', .1)}</div>
+  <div class="t c" style="top:900px;font-size:330px;font-weight:600;letter-spacing:-.05em">${T('Uber', .35, 'glow')}</div>
+  <div class="t c" style="top:1760px;font-size:24px;font-weight:600;color:#666;letter-spacing:0;font-family:Inter">${T('*Ofertas ilustrativas. Consulte condições no app.', .9)}</div>`, lt => {});
+
+/* create scene elements */
+for (const s of S) { const d = document.createElement('div'); d.className = 'scene ' + s.bg; d.innerHTML = s.html; (s.top ? $('#scenesTop', screen) : $('#scenes', screen)).appendChild(d); s.el = d; }
+
+function words(root, lt) {
+  root.querySelectorAll('.w').forEach(w => {
+    const p = clamp((lt - parseFloat(w.dataset.d || 0)) / .34), e = back(p);
+    w.style.opacity = clamp(p * 2.5);
+    w.style.transform = `translateY(${(1 - e) * 70}px) scale(${.45 + .55 * e})`;
+    w.style.filter = p < 1 ? `blur(${(1 - p) * 12}px)` : 'none';
+  });
+}
+
+/* ---------------- render(t) ---------------- */
+const phone = $('#phone', screen), uiD = $('#uiD', screen), tilesL = $('#uiL', screen).querySelectorAll('.tile'), tilesD = uiD.querySelectorAll('.tile');
+let grainRand = rng(99);
+function sceneAt(t) { let cur = S[0]; for (const s of S) if (t >= s.a) cur = s; return cur; }
+
+window.render = function (t) {
+  const cur = sceneAt(t), lt = t - cur.a;
+  for (const s of S) s.el.style.display = s === cur ? 'block' : 'none';
+  $('#sbg', screen).className = cur.bg === 'W' ? 'bgW' : 'bgB';
+  phoneState = { op: 0 };
+  cur.fn(lt, cur.el);
+  words(cur.el, lt);
+
+  // phone
+  const ps = phoneState;
+  if (!ps.op) phone.style.display = 'none';
+  else {
+    phone.style.display = 'block';
+    const bob = Math.sin(t * 2.1) * 10, sway = Math.sin(t * 1.6) * 1.2;
+    phone.style.transform = `translate(${ps.x - 200}px,${ps.y - 415 + bob}px) perspective(1500px) rotateY(${ps.ry}deg) rotateX(${ps.rx}deg) rotateZ(${ps.rz + sway}deg) scale(${ps.s})`;
+    phone.style.filter = ps.blur > .5 ? `blur(${ps.blur}px)` : 'none';
+    uiD.style.clipPath = `inset(0 0 ${(1 - ps.dark) * 100}% 0)`;
+    [tilesL, tilesD].forEach(ts => ts.forEach((tl, i) => tl.classList.toggle('on', i === ps.hl)));
+  }
+
+  // particles
+  const pv = cur.bg === 'W' ? 0 : 1;
+  for (const p of pts) {
+    const x = ((p.x + p.vx * t) % 1080 + 1080) % 1080, y = ((p.y + p.vy * t) % 1920 + 1920) % 1920;
+    p.el.style.transform = `translate(${x}px,${y}px)`; p.el.style.opacity = pv * p.o * (.6 + .4 * Math.sin(t * 2 + p.ph));
+  }
+
+  if (MODE !== 'full') return;
+
+  // room lighting follows screen brightness
+  let L = cur.bg === 'W' ? 1 : .14;
+  const i = S.indexOf(cur); if (i > 0 && lt < .1) { const prev = S[i - 1].bg === 'W' ? 1 : .14; L = lerp(prev, L, lt / .1); }
+  if (cur === S[0]) L = .06;
+  if (cur.bg === 'B' && phoneState.op) L += .04;
+  $('#wallGlow').style.opacity = .05 + .42 * L;
+  $('#spill').style.opacity = .04 + .30 * L;
+  $('#monitor').style.boxShadow = `0 0 140px 40px rgba(220,230,255,${.04 + .30 * L})`;
+  $('#kbdBody').style.boxShadow = `0 0 0 2px #1a1a1c, 0 0 60px rgba(210,220,255,${.05 + .25 * L})`;
+  document.querySelectorAll('.key').forEach((k, j) => {
+    const a = .25 + .12 * Math.sin(t * 1.3 + j * .37);
+    k.style.boxShadow = `inset 0 -4px 0 rgba(0,0,0,.6), 0 2px 7px rgba(225,235,255,${a}), inset 0 1px 0 rgba(255,255,255,${.04 + .18 * L})`;
+  });
+  $('#mouseLed').style.boxShadow = `0 0 30px 6px rgba(230,240,255,.7), inset 0 0 12px rgba(255,255,255,.8)`;
+  $('#mouseEdge').style.borderColor = `rgba(230,240,255,${.35 + .15 * Math.sin(t * 2)})`;
+  $('#mouseEdge').style.boxShadow = `0 0 24px rgba(230,240,255,.35)`;
+
+  // camera: rise from the keyboard, then handheld drift; whip on scene 8
+  const ip = eio(clamp(t / 1.35));
+  let s = lerp(2.05, 1.13, ip) * (1 + .06 * clamp(t / DUR)), tx = lerp(470, 0, ip), ty = lerp(-1060, 0, ip), rot = lerp(-4, 0, ip);
+  tx += 7 * Math.sin(t * 1.3) + 3 * Math.sin(t * 3.1 + 1); ty += 6 * Math.sin(t * 1.05 + 2) + 2.5 * Math.sin(t * 2.7); rot += .45 * Math.sin(t * .9);
+  let blur = .7 + 3 * (1 - ip) * ip * 4;
+  const w = clamp((t - 13.45) / .6); if (w > 0 && w < 1) { const k = Math.sin(Math.PI * w); tx -= 160 * k; rot -= 1.5 * k; blur += 14 * k; }
+  $('#cam').style.transform = `translate(${tx}px,${ty}px) scale(${s}) rotate(${rot}deg)`;
+  $('#cam').style.filter = `blur(${blur.toFixed(2)}px)`;
+  $('#monitor').style.transform = `rotateY(${-13 + 3.5 * Math.sin(t * .22)}deg) rotateX(${1.5}deg) rotateZ(.6deg)`;
+
+  // film grain (deterministic per frame)
+  const g = $('#grain').getContext('2d'), img = g.createImageData(540, 960), d = img.data;
+  grainRand = rng(1000 + Math.round(t * FPS));
+  for (let j = 0; j < d.length; j += 4) { const v = grainRand() * 255; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255; }
+  g.putImageData(img, 0, 0);
+};
+window.DUR = DUR; window.FPS = FPS;
+render(+(new URLSearchParams(location.search).get('t') || 3));
+</script>
+</body></html>
