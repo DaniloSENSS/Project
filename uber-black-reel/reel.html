@@ -196,7 +196,7 @@ const popS = (lt, s, d = 0, dur = .45) => s * back(clamp((lt - d) / dur));
 scene(0, .9, 'B', ``, lt => {});
 
 // 1) Pediu um Black?
-scene(.9, 2.6, 'B', `<div class="t c" style="top:540px;font-size:118px">${T('Pediu um', .45)}<br>${T('Black?', .7, 'glow')}</div>`,
+scene(.9, 2.6, 'B', `<div class="t c" style="top:540px;font-size:104px">${T('Abri a Uber e', .1)}<br>${T('levei um', .55)} ${T('susto!', .75, 'glow')}</div>`,
   lt => P({ x: 540, y: 1180, s: popS(lt, .58), ry: 15 * Math.sin(lt * 2), rx: 6 }));
 
 // 2) O app tá todo PRETO
