@@ -69,8 +69,10 @@ def eleven_engine(args):
     voice = args.voice or 'pNInz6obpgDQGcFmaJgB'  # troque pelo ID de uma voz pt-BR da sua Voice Library
 
     def say(text, speed, prev, nxt):
-        body = {'text': text, 'model_id': args.model, 'language_code': 'pt',
-                'voice_settings': {'stability': .35, 'similarity_boost': .75, 'style': .4, 'use_speaker_boost': True, 'speed': speed}}
+        vs = {'stability': .35, 'similarity_boost': .75, 'style': .4, 'use_speaker_boost': True}
+        if args.settings: vs.update(json.loads(args.settings))
+        vs['speed'] = speed
+        body = {'text': text, 'model_id': args.model, 'language_code': 'pt', 'voice_settings': vs}
         if prev: body['previous_text'] = prev
         if nxt: body['next_text'] = nxt
         with tempfile.TemporaryDirectory() as d:
@@ -91,7 +93,13 @@ ap.add_argument('engine', choices=['kokoro', 'elevenlabs'])
 ap.add_argument('music'); ap.add_argument('out')
 ap.add_argument('--voice'); ap.add_argument('--model', default='eleven_multilingual_v2')
 ap.add_argument('--voices')
+ap.add_argument('--script', help='JSON com [[inicio, fim, texto, grafia_kokoro|null], ...]')
+ap.add_argument('--dur', type=float, default=DUR)
+ap.add_argument('--settings', help='JSON com voice_settings do ElevenLabs (sobrescreve o padrão)')
+ap.add_argument('--music-level', type=float, default=.6)
 args = ap.parse_args()
+if args.script: LINES = [tuple(x) for x in json.load(open(args.script))]
+DUR = args.dur
 if args.engine == 'kokoro' and args.model == 'eleven_multilingual_v2': args.model = 'kokoro-v1.0.onnx'
 
 say, speeds = (kokoro_engine if args.engine == 'kokoro' else eleven_engine)(args)
@@ -121,7 +129,7 @@ music = np.pad(music, (0, max(0, len(track) - len(music))))[:len(track)]
 envv = np.convolve(np.abs(track), np.ones(int(.08 * SR)) / int(.08 * SR), mode='same')
 envv = np.clip(envv / (envv.max() * .25), 0, 1)
 envv = np.convolve(envv, np.ones(int(.15 * SR)) / int(.15 * SR), mode='same')
-mix = track + music * .6 * (1 - .55 * envv)
+mix = track + music * args.music_level * (1 - .55 * envv)
 mix = np.tanh(mix * 1.1)
 mix *= .95 / np.max(np.abs(mix))
 sf.write(args.out, mix, SR, subtype='PCM_16')
