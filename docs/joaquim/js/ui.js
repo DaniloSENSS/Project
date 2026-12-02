@@ -47,7 +47,10 @@ function setupTouch() {
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   };
   stick($('stickL'), (x, y) => { Input.touch.mx = Math.abs(x) > 0.15 ? x : 0; Input.touch.my = Math.abs(y) > 0.15 ? y : 0; }, () => { Input.touch.mx = Input.touch.my = 0; });
-  stick($('stickR'), (x, y) => { if (Math.hypot(x, y) > 0.25) { Input.touch.aim = Math.atan2(y, x); if (!Input.touch.fire) Input.touch.firePressed = true; Input.touch.fire = true; } }, () => { Input.touch.fire = false; Input.touch.aim = null; });
+  const atk = $('btnAtk');
+  atk.addEventListener('touchstart', (e) => { e.preventDefault(); Sfx.init(); Input.touch.fire = true; Input.touch.firePressed = true; atk.classList.add('on'); }, { passive: false });
+  const atkEnd = (e) => { e.preventDefault(); Input.touch.fire = false; atk.classList.remove('on'); };
+  atk.addEventListener('touchend', atkEnd); atk.addEventListener('touchcancel', atkEnd);
   tc.querySelectorAll('.tbtn').forEach(b => b.addEventListener('touchstart', (e) => { e.preventDefault(); handleKey(b.dataset.k, false); setTimeout(() => { Input.keys[b.dataset.k] = false; }, 80); }, { passive: false }));
 }
 window.addEventListener('touchstart', function first() { Input.touchMode = true; window.removeEventListener('touchstart', first); UI.updateTouch(); }, { passive: true });
@@ -172,18 +175,15 @@ const UI = {
   showControls(back) {
     this.modal(`<h2>Controles</h2><table class="ctrl">
       <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Mover</td></tr>
-      <tr><td>Mouse</td><td>Mirar · <b>Clique</b> para atacar/atirar</td></tr>
-      <tr><td><kbd>Shift</kbd></td><td>Correr (gasta energia)</td></tr>
-      <tr><td><kbd>Espaço</kbd> / Botão direito</td><td>Rolar (invulnerável por um instante)</td></tr>
-      <tr><td><kbd>E</kbd></td><td>Revistar / Pegar / Interagir</td></tr>
-      <tr><td><kbd>R</kbd></td><td>Recarregar</td></tr>
-      <tr><td><kbd>Q</kbd> / roda / <kbd>1</kbd><kbd>2</kbd></td><td>Trocar de arma</td></tr>
-      <tr><td><kbd>G</kbd> · <kbd>T</kbd></td><td>Arremessar granada/molotov · Alternar arremessável</td></tr>
+      <tr><td><b>Clique</b> (segure)</td><td>Atacar: a mira trava sozinha no inimigo mais próximo do cursor</td></tr>
+      <tr><td><kbd>Espaço</kbd> / botão direito</td><td>Rolar e desviar</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Interagir (revistar, pegar, libertar)</td></tr>
+      <tr><td><kbd>Q</kbd> / roda do mouse</td><td>Trocar de arma</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Arremessar granada/molotov no inimigo</td></tr>
       <tr><td><kbd>H</kbd></td><td>Cura rápida</td></tr>
-      <tr><td><kbd>I</kbd> / <kbd>Tab</kbd></td><td>Inventário, roupas e atributos</td></tr>
-      <tr><td><kbd>F</kbd></td><td>Pegar tudo (na tela de loot)</td></tr>
-      <tr><td><kbd>Esc</kbd> / <kbd>P</kbd></td><td>Pausar</td></tr>
-      <tr><td>Celular</td><td>Analógico esquerdo move · direito mira e atira · botões na tela</td></tr>
+      <tr><td><kbd>I</kbd> · <kbd>Esc</kbd></td><td>Inventário · Pausa</td></tr>
+      <tr><td>Celular</td><td>Analógico move · ⚔ ataca com mira automática · ✋ aparece quando há algo para pegar</td></tr>
+      <tr><td colspan="2" class="muted" style="font-size:13px">A recarga é automática.</td></tr>
       </table><div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
   },
   showOptions(back) {

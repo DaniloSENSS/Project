@@ -101,6 +101,12 @@ function render() {
     }
     if (e.stun > 0 || e.stunned > 0) { ctx.font = '12px sans-serif'; ctx.fillText('💫', e.x, e.y - 52 * e.d.scale); }
   }
+  if (G.target && G.state === 'play') {
+    const tg = G.target, rr2 = tg.r + 10, cy = tg.y - 14 * tg.d.scale, a = G.time * 2;
+    ctx.strokeStyle = 'rgba(255,80,80,.85)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { const b = a + i * Math.PI / 2; ctx.beginPath(); ctx.arc(tg.x, cy, rr2, b, b + 0.7); ctx.stroke(); }
+    ctx.lineWidth = 1;
+  }
   for (const tx of G.texts) {
     ctx.globalAlpha = clamp(tx.life / tx.max * 1.5, 0, 1); ctx.font = `bold ${tx.size}px Rubik,sans-serif`;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(tx.text, tx.x, tx.y); ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y);
@@ -113,7 +119,7 @@ function render() {
       if (n.kind === 'cont') { x = n.o.x; y = n.o.y - 30; label = '[E] Revistar ' + CONTAINERS[n.o.type].name; }
       else if (n.kind === 'item') { x = n.o.x; y = n.o.y - 22; label = n.o.key ? '[E] Pegar ' + KEY_NAMES[G.chapter] : '[E] Pegar ' + itemName(n.o.item) + (n.o.item.qty > 1 ? ' x' + n.o.item.qty : ''); }
       else { x = lv.cage.x; y = lv.cage.y - 60; label = '[E] Libertar Marina'; }
-      if (Input.touchMode) label = label.replace('[E]', 'Ⓔ');
+      if (Input.touchMode) label = label.replace('[E]', '✋');
       ctx.font = 'bold 12px Rubik,sans-serif'; const w = ctx.measureText(label).width + 14;
       ctx.fillStyle = 'rgba(0,0,0,.75)'; rr(ctx, x - w / 2, y - 14, w, 20, 5); ctx.fill();
       ctx.fillStyle = n.kind === 'item' ? RARITY[n.o.item.rar || 0].c : '#ffd27a'; ctx.fillText(label, x, y);
@@ -212,19 +218,18 @@ function drawHUD(left, top) {
   }
   // arma
   const w = activeWeapon(), d = ITEMS[w.id]; const other = p.active === 0 ? p.eq.w2 : p.eq.w1;
-  const by = narrow ? 114 : VH - 92, bx = 16;
-  ctx.fillStyle = 'rgba(8,9,13,.65)'; rr(ctx, bx - 8, by - 8, 252, 84, 8); ctx.fill();
-  ctx.font = '28px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(d.icon, bx, by + 30);
-  txt(d.name, bx + 42, by + 12, RARITY[w.rar || 0].c, 14, 'left', true);
+  const by = narrow ? 114 : VH - 70, bx = 16;
+  const thc = countItem('granada') + countItem('molotov'), heal = countItem('bandagem') + countItem('kit') + countItem('enlatado');
+  ctx.fillStyle = 'rgba(8,9,13,.55)'; rr(ctx, bx - 8, by - 8, 210, 60, 10); ctx.fill();
+  ctx.font = '26px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(d.icon, bx, by + 28);
+  txt(d.name, bx + 40, by + 10, RARITY[w.rar || 0].c, 12, 'left', true);
   if (d.kind === 'ranged') {
-    const res = countItem(d.ammo);
-    txt(`${w.mag} / ${res}`, bx + 42, by + 32, w.mag === 0 ? '#ff7272' : '#fff', 18, 'left', true);
-    txt(ITEMS[d.ammo].name, bx + 140, by + 32, '#9a9789', 10);
-    if (p.reloading > 0) { bar(bx + 42, by + 38, 190, 4, 1 - p.reloading / p.reloadMax, '#f1b93a'); txt('Recarregando...', bx + 42, by + 52, '#f1b93a', 11); }
-  } else txt('Corpo a corpo · Dano ' + Math.round(weaponDmg(w)), bx + 42, by + 32, '#cfc9b8', 12);
-  const keyQ = Input.touchMode ? '⇄' : 'Q', keyG = Input.touchMode ? '💣' : 'G', keyH = Input.touchMode ? '🩹' : 'H';
-  txt(`${keyQ}: ${other ? ITEMS[other.id].name : 'Punhos'}`, bx, by + 66, '#9a9789', 11);
-  const th = ITEMS[p.throwSel]; txt(`${keyG}: ${th.icon}${countItem(p.throwSel)}  ${keyH}: 🩹${countItem('bandagem')} 💉${countItem('kit')}`, bx + 120, by + 66, '#cfc9b8', 11);
+    txt(`${w.mag}`, bx + 40, by + 32, w.mag === 0 ? '#ff7272' : '#fff', 20, 'left', true);
+    ctx.font = 'bold 20px Rubik,sans-serif'; const mw2 = ctx.measureText(String(w.mag)).width;
+    txt(`/ ${countItem(d.ammo)}`, bx + 44 + mw2, by + 32, '#9a9789', 12);
+    if (p.reloading > 0) bar(bx + 40, by + 40, 150, 3, 1 - p.reloading / p.reloadMax, '#f1b93a');
+  } else txt('∞', bx + 40, by + 32, '#cfc9b8', 18, 'left', true);
+  txt(`${other ? ITEMS[other.id].icon : '✊'} ⇄   💣${thc}   🩹${heal}`, bx + 110, by + 32, '#cfc9b8', 12);
   // notificações
   let ny = narrow ? 222 : y0 + 92;
   for (const n of notifyList) { ctx.globalAlpha = clamp(n.t, 0, 1); txt(n.text, x0, ny, n.color, 13, 'left', true); ny += 18; }
@@ -236,7 +241,11 @@ function drawHUD(left, top) {
     bar(bx2, by2, bw, 14, b.hp / b.maxHp, b.stunned > 0 ? '#ffd23a' : '#b0206a');
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; for (const k of [0.3, 0.62]) { ctx.beginPath(); ctx.moveTo(bx2 + bw * k, by2); ctx.lineTo(bx2 + bw * k, by2 + 14); ctx.stroke(); }
   }
-  if (!Input.touchMode) txt('I Inventário · Esc Pausa · E Interagir', VW - 14, VH - 14, 'rgba(200,200,200,.45)', 11, 'right');
+  if (!Input.touchMode) txt('Clique atacar · Espaço rolar · E interagir · Q trocar · I mochila', VW - 14, VH - 14, 'rgba(200,200,200,.4)', 11, 'right');
+  if (Input.touchMode) {
+    const show = G.state === 'play' && !!nearestInteract(); if (show !== UI._eShow) { UI._eShow = show; $('btnE').classList.toggle('show', show); }
+    const ic = d.kind === 'ranged' ? '🎯' : '⚔'; if (ic !== UI._atkIc) { UI._atkIc = ic; $('btnAtk').textContent = ic; }
+  }
   // mira
   if (!Input.touchMode && G.state === 'play') {
     const mx = Input.mouse.x, my = Input.mouse.y; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5;

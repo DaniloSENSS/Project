@@ -296,13 +296,27 @@ function swapWeapon() {
   p.active = p.active === 0 ? 1 : 0;
   Sfx.play('equip'); notify('Arma: ' + itemName(activeWeapon()), RARITY[activeWeapon().rar || 0].c);
 }
+function findTarget(range, pref) {
+  const p = G.player; let best = null, bs = 1e9;
+  for (const e of G.enemies) {
+    if (e.dormant || e.hp <= 0) continue;
+    const d = dist(p.x, p.y, e.x, e.y); if (d > range + e.r) continue;
+    if (!los(p.x, p.y - 12, e.x, e.y - 12)) continue;
+    let sc = d; if (pref != null) sc *= 1 + Math.abs(angDiff(pref, Math.atan2(e.y - p.y, e.x - p.x))) * 1.3;
+    if (e.state === 'windup' || e.d.exploder) sc *= 0.8;
+    if (sc < bs) { bs = sc; best = e; }
+  }
+  return best;
+}
 function throwItem() {
   const p = G.player; let id = p.throwSel;
   if (countItem(id) <= 0) { id = id === 'granada' ? 'molotov' : 'granada'; if (countItem(id) <= 0) { floatText(p.x, p.y - 44, 'Nada para arremessar', '#aaa', 12); return; } p.throwSel = id; }
   if (p.throwCd > 0) return; p.throwCd = 0.6;
   removeItem(id, 1);
-  const m = Input.worldMouse(); let tx = m.x, ty = m.y;
-  const dd = dist(p.x, p.y, tx, ty); if (dd > 320 || Input.touchMode) { const a = p.aim; const dd2 = Math.min(dd, 300); tx = p.x + Math.cos(a) * (Input.touchMode ? 220 : dd2); ty = p.y + Math.sin(a) * (Input.touchMode ? 220 : dd2); }
+  let tx, ty; const tg = findTarget(320, Input.touchMode ? null : p.aim);
+  if (tg) { tx = tg.x; ty = tg.y; }
+  else if (Input.touchMode) { tx = p.x + Math.cos(p.aim) * 220; ty = p.y + Math.sin(p.aim) * 220; }
+  else { const m = Input.worldMouse(); tx = m.x; ty = m.y; const dd = dist(p.x, p.y, tx, ty); if (dd > 300) { tx = p.x + (tx - p.x) / dd * 300; ty = p.y + (ty - p.y) / dd * 300; } }
   G.throws.push({ x: p.x, y: p.y - 20, sx: p.x, sy: p.y - 20, tx, ty, t: 0, dur: 0.6, type: id, spin: 0 });
   Sfx.play('swing');
 }
@@ -415,8 +429,16 @@ function update(dt) {
   if (Input.key('KeyA') || Input.key('ArrowLeft')) mx -= 1; if (Input.key('KeyD') || Input.key('ArrowRight')) mx += 1;
   if (Input.touch.mx || Input.touch.my) { mx = Input.touch.mx; my = Input.touch.my; }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
-  if (Input.touchMode) { if (Input.touch.aim != null) p.aim = Input.touch.aim; else if (ml > 0.2) p.aim = Math.atan2(my, mx); }
-  else { const wm = Input.worldMouse(); p.aim = Math.atan2(wm.y - (p.y - 20), wm.x - p.x); }
+  // mira automática: escolhe o inimigo visível mais adequado
+  const aw = ITEMS[activeWeapon().id];
+  let pref;
+  if (Input.touchMode) { if (ml > 0.2) p.face = Math.atan2(my, mx); pref = p.face != null ? p.face : p.aim; }
+  else { const wm = Input.worldMouse(); pref = Math.atan2(wm.y - (p.y - 20), wm.x - p.x); }
+  G.target = findTarget(aw.kind === 'melee' ? aw.range + 120 : 520, Input.touchMode ? null : pref);
+  const firingNow = Input.mouse.down || Input.mouse.pressed || Input.touch.fire || Input.touch.firePressed;
+  if (firingNow) p.lockT = 0.5; else p.lockT = (p.lockT || 0) - dt;
+  if (G.target && (Input.touchMode || p.lockT > 0)) { const t = G.target; p.aim = Math.atan2(t.y - 14 * t.d.scale - (p.y - 20), t.x - p.x); }
+  else p.aim = pref;
   const s = stats(); const mStam = maxStam(p);
   // timers
   p.atkCd -= dt; p.rollCd -= dt; p.iframes -= dt; p.hurt -= dt; p.throwCd = (p.throwCd || 0) - dt; if (p.swing > 0) p.swing -= dt;
@@ -427,16 +449,14 @@ function update(dt) {
   if (p.burn > 0) { if (s.fireImmune) p.burn = 0; else { p.burn -= dt; p.burnTick = (p.burnTick || 0) - dt; if (p.burnTick <= 0) { p.burnTick = 0.4; hurtPlayer(4, 'Fogo', 'dot'); particles(p.x, p.y - 20, 3, '#ff8a2a', 50, 0.4, 3, -100); } } }
   if (G.state !== 'play') return;
   // movimento
-  let speed = 155 * (1 + s.speed / 100);
-  const sprint = Input.key('ShiftLeft') || Input.key('ShiftRight');
+  let speed = 172 * (1 + s.speed / 100);
   if (p.roll > 0) {
     p.roll -= dt; moveEnt(p, p.rollDx * 400 * dt, p.rollDy * 400 * dt);
   } else {
-    if (sprint && ml > 0 && (p.stam > 1 || p.buffs.energia)) { speed *= 1.45; if (!p.buffs.energia) p.stam -= 22 * dt; p.stamRegenDelay = 0.6; }
     if (p.reloading > 0) speed *= 0.8;
     moveEnt(p, mx * speed * dt, my * speed * dt);
   }
-  p.moving = ml > 0.1 || p.roll > 0; if (p.moving) p.walk += dt * (sprint ? 16 : 11);
+  p.moving = ml > 0.1 || p.roll > 0; if (p.moving) p.walk += dt * 12;
   p.stamRegenDelay = (p.stamRegenDelay || 0) - dt;
   if (p.stamRegenDelay <= 0) p.stam = Math.min(mStam, p.stam + 28 * dt);
   // ações de borda
@@ -450,13 +470,14 @@ function update(dt) {
   if (Input.consume('KeyR')) startReload();
   if (Input.consume('KeyQ') || Input.wheel) { Input.wheel = 0; swapWeapon(); }
   if (Input.consume('KeyG')) throwItem();
-  if (Input.consume('KeyT')) { p.throwSel = p.throwSel === 'granada' ? 'molotov' : 'granada'; notify('Arremessável: ' + ITEMS[p.throwSel].name + ' (' + countItem(p.throwSel) + ')'); }
   if (Input.consume('KeyH')) quickHeal();
   if (Input.consume('KeyE')) interact();
   for (let i = 1; i <= 2; i++) if (Input.consume('Digit' + i)) { if (p.active !== i - 1) swapWeapon(); }
-  const firing = Input.mouse.down || Input.touch.fire;
-  if (firing) playerAttack(Input.mouse.pressed || Input.touch.firePressed);
+  if (firingNow) { playerAttack(Input.mouse.pressed || Input.touch.firePressed); p.idleT = 0; }
+  else p.idleT = (p.idleT || 0) + dt;
   Input.mouse.pressed = false; Input.touch.firePressed = false;
+  // recarga automática quando parado de atirar
+  if (aw.kind === 'ranged' && p.idleT > 0.9 && p.reloading <= 0) { const w = activeWeapon(); if (w.mag < magSize(w) && countItem(aw.ammo) > 0) startReload(); }
 
   // auto pegar munição ao passar por cima
   for (let i = G.items.length - 1; i >= 0; i--) {

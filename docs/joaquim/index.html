@@ -106,6 +106,12 @@ table.ctrl td{padding:5px 10px;vertical-align:top}
 #touch{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
 #touch.on{display:block}
 .tbtn{position:absolute;pointer-events:auto;width:54px;height:54px;border-radius:50%;background:rgba(30,32,42,.55);border:2px solid rgba(255,255,255,.22);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+.tbtn.atk{width:88px;height:88px;font-size:34px;background:rgba(179,18,29,.45);border-color:rgba(255,120,120,.5)}
+.tbtn.atk.on{background:rgba(224,48,59,.7);transform:scale(.94)}
+.tbtn.mini{width:42px;height:42px;font-size:17px;background:rgba(30,32,42,.4)}
+.tbtn.ctx{display:none;background:rgba(241,185,58,.35);border-color:rgba(241,185,58,.7)}
+.tbtn.ctx.show{display:flex}
+.tbtn:active{transform:scale(.92)}
 .stick{position:absolute;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);pointer-events:auto}
 .stick .knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.25)}
 #menuBg{position:fixed;inset:0;z-index:0}
@@ -117,16 +123,15 @@ input[type=range]{width:180px;accent-color:var(--blood2)}
 <canvas id="game"></canvas>
 
 <div id="touch">
-  <div class="stick" id="stickL" style="left:22px"><div class="knob"></div></div>
-  <div class="stick" id="stickR" style="right:22px"><div class="knob"></div></div>
-  <div class="tbtn" data-k="KeyE" style="right:160px;bottom:104px">E</div>
-  <div class="tbtn" data-k="Space" style="right:160px;bottom:40px">⤳</div>
-  <div class="tbtn" data-k="KeyR" style="right:146px;bottom:176px">R</div>
-  <div class="tbtn" data-k="KeyQ" style="right:22px;bottom:168px">⇄</div>
-  <div class="tbtn" data-k="KeyG" style="right:84px;bottom:184px">💣</div>
-  <div class="tbtn" data-k="KeyH" style="left:40px;bottom:168px">🩹</div>
-  <div class="tbtn" data-k="KeyI" style="right:16px;top:150px">🎒</div>
-  <div class="tbtn" data-k="Escape" style="right:16px;top:210px">⏸</div>
+  <div class="stick" id="stickL" style="left:20px"><div class="knob"></div></div>
+  <div class="tbtn atk" id="btnAtk" style="right:22px;bottom:30px">⚔</div>
+  <div class="tbtn" data-k="Space" style="right:130px;bottom:26px" title="Rolar">⤳</div>
+  <div class="tbtn" data-k="KeyQ" style="right:30px;bottom:136px" title="Trocar arma">⇄</div>
+  <div class="tbtn" data-k="KeyG" style="right:118px;bottom:100px" title="Arremessar">💣</div>
+  <div class="tbtn ctx" id="btnE" data-k="KeyE" style="right:76px;bottom:200px">✋</div>
+  <div class="tbtn mini" data-k="KeyH" style="left:30px;bottom:170px">🩹</div>
+  <div class="tbtn mini" data-k="KeyI" style="right:14px;top:132px">🎒</div>
+  <div class="tbtn mini" data-k="Escape" style="right:62px;top:132px">⏸</div>
 </div>
 
 <!-- Tela de início -->

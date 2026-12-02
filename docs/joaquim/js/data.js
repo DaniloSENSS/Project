@@ -201,7 +201,7 @@ const TIPS = [
   'O jogo salva automaticamente no início de cada capítulo.',
   'Pontos de atributo ganhos ao subir de nível são distribuídos no inventário (I).',
   'Molotovs criam áreas de fogo. O Uniforme de Bombeiro deixa você imune.',
-  'Correr (Shift) gasta energia. Comida enlatada recupera energia.',
+  'Ao atacar, a mira trava sozinha no inimigo. Clique perto de quem você quer acertar primeiro.',
 ];
 
 const DEATH_QUOTES = [
