@@ -9,3 +9,11 @@ Para ver o site, abra o `docs/index.html` no navegador ou acesse a versão publi
 Jogo 2D de sobrevivência zumbi em `docs/joaquim/index.html` (HTML5 Canvas, sem dependências). Joaquim precisa atravessar 4 capítulos e derrotar o Zumbi Supremo para salvar a Marina.
 
 Inclui: tela de início, tela de carregamento, história com diálogos, combate corpo a corpo e com armas de fogo, granadas e molotovs, 7 tipos de inimigos e um chefe com 3 fases, loot com raridades, inventário, roupas que mudam o visual do Joaquim e da Marina, níveis e atributos, pausa, salvamento em 3 espaços + automático, tela de morte, final e Novo Jogo+. Funciona no computador (teclado e mouse) e no celular (controles na tela).
+
+### Jogar on-line, instalar e baixar o APK
+
+- **On-line:** https://danilosenss.github.io/Project/joaquim/
+- **Instalar como app (sem APK):** abra o link no Chrome do celular → menu ⋮ → "Instalar app" / "Adicionar à tela inicial". Depois da primeira visita funciona offline.
+- **APK Android:** a cada atualização do jogo na `main`, o GitHub Actions (`.github/workflows/apk.yml`) gera o `Joaquim.apk` e publica na aba **Releases** do repositório.
+
+Segurança: o jogo é um site estático, sem servidor, sem banco de dados e sem chaves de API. Os salvamentos ficam só no navegador de cada jogador. A página usa Content Security Policy (bloqueia scripts de terceiros) e não pode ser embutida em outros sites.

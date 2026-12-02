@@ -1,0 +1,16 @@
+{
+  "name": "Joaquim: O Último Amanhecer",
+  "short_name": "Joaquim",
+  "description": "Jogo 2D de sobrevivência zumbi: salve a Marina do Zumbi Supremo.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#07080c",
+  "theme_color": "#07080c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

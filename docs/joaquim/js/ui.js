@@ -184,14 +184,14 @@ const UI = {
       <tr><td><kbd>I</kbd> · <kbd>Esc</kbd></td><td>Inventário · Pausa</td></tr>
       <tr><td>Celular</td><td>Analógico move · ⚔ ataca com mira automática · ✋ aparece quando há algo para pegar</td></tr>
       <tr><td colspan="2" class="muted" style="font-size:13px">A recarga é automática.</td></tr>
-      </table><div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+      </table><div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`, back);
   },
   showOptions(back) {
     this.modal(`<h2>Opções</h2>
       <div class="row" style="margin:10px 0"><span style="width:160px">Volume</span><input type="range" id="optVol" min="0" max="1" step="0.05" value="${SETTINGS.vol}"></div>
       <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optShake" ${SETTINGS.shake ? 'checked' : ''}> Tremor de tela</label></div>
       <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optDmg" ${SETTINGS.dmgNums ? 'checked' : ''}> Números de dano</label></div>
-      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+      <div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`, back);
     const saveS = () => { try { localStorage.setItem('joaquim_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
     $('optVol').oninput = (e) => { SETTINGS.vol = +e.target.value; Sfx.setVol(SETTINGS.vol); saveS(); };
     $('optShake').onchange = (e) => { SETTINGS.shake = e.target.checked; saveS(); };
@@ -201,7 +201,7 @@ const UI = {
     this.modal(`<h2>Créditos</h2><p><b>Joaquim: O Último Amanhecer</b></p>
       <p class="muted">Um jogo de sobrevivência em 2D. Toda a arte, sons e música são gerados por código (HTML5 Canvas + Web Audio), sem arquivos externos.</p>
       <p>Protagonistas: <b>Joaquim</b> e <b>Marina</b>.<br>Vilão: <b>o Zumbi Supremo</b>, Paciente Zero do Laboratório Ômega.</p>
-      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`);
+      <div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`);
   },
   showSlots(mode, back) {
     const rows = SLOTS.map(s => {
@@ -214,7 +214,7 @@ const UI = {
       return `<div class="saveslot"><div class="info">${info}</div><div class="row">${btns}</div></div>`;
     }).join('');
     this.modal(`<h2>${mode === 'save' ? 'Salvar Jogo' : 'Carregar Jogo'}</h2><div class="slots">${rows}</div>
-      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+      <div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`, back);
     const P = $('modalPanel');
     P.querySelectorAll('[data-save]').forEach(b => b.onclick = () => { if (saveGame(b.dataset.save)) { Sfx.play('pickup'); this.toast('💾 Jogo salvo no espaço ' + b.dataset.save); this.showSlots(mode, back); } });
     P.querySelectorAll('[data-load]').forEach(b => b.onclick = () => { this.modalBack = null; this.hide('modal'); loadGame(b.dataset.load); });
@@ -224,7 +224,7 @@ const UI = {
     const back = G.state === 'inventory' ? () => { this.openInventory(); } : null;
     this.hide('inventory');
     this.modal(`<h2 style="font-size:28px">📜 Página de Diário</h2><p style="font-size:18px;line-height:1.5;font-style:italic;max-width:520px">"${NOTES[it.note]}"</p>
-      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Fechar</button></div>`, back);
+      <div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Fechar</button></div>`, back);
   },
 
   // --- Inventário ---
@@ -256,7 +256,7 @@ const UI = {
        <div style="margin-top:8px;font-size:12px" class="muted">❤ ${Math.ceil(p.hp)}/${maxHp(p)} · 🛡 ${st.armor} · 👟 ${st.speed >= 0 ? '+' : ''}${st.speed}% · 🎯 ${st.crit}% crít.${st.poisonImmune ? ' · ☠ imune' : ''}${st.fireImmune ? ' · 🔥 imune' : ''}${st.heal ? ' · cura +' + st.heal + '%' : ''}</div>
        <div style="font-size:12px" class="muted">Nível ${p.lvl} · XP ${p.xp}/${xpNeed(p.lvl)}</div>`;
     $('invPanel').innerHTML = `
-      <button class="btn sm close-x" onclick="UI.closeInventory()">Fechar (I)</button>
+      <button class="btn sm close-x" data-ui="closeInventory">Fechar (I)</button>
       <h2>Inventário</h2>
       <div class="inv-wrap">
         <div>
@@ -328,7 +328,7 @@ const UI = {
     const c = this.lootC; const list = c.loot;
     $('lootPanel').innerHTML = `<h2 style="font-size:30px">${CONTAINERS[c.type].name}</h2>
       <div class="loot-list">${list.length ? list.map((it, i) => { const d = ITEMS[it.id]; return `<div class="loot-item r${it.rar || 0}" data-l="${i}"><span class="ic">${d.icon}</span><div style="flex:1"><div class="t${it.rar || 0}" style="font-weight:500">${d.name}${it.qty > 1 ? ' ×' + it.qty : ''}</div><div class="muted" style="font-size:12px">${lootLine(it)}</div></div>${it.color ? `<span style="width:14px;height:14px;border-radius:50%;background:${it.color};border:1px solid #000"></span>` : ''}</div>`; }).join('') : '<p class="muted">Vazio. Nada mais aqui.</p>'}</div>
-      <div class="row"><button class="btn sm" onclick="UI.takeAll()">Pegar tudo (F)</button><button class="btn sm" onclick="UI.closeLoot()">Fechar (E)</button><span class="muted" style="font-size:12px">Mochila ${G.player.inv.filter(Boolean).length}/${capacity()}</span></div>`;
+      <div class="row"><button class="btn sm" data-ui="takeAll">Pegar tudo (F)</button><button class="btn sm" data-ui="closeLoot">Fechar (E)</button><span class="muted" style="font-size:12px">Mochila ${G.player.inv.filter(Boolean).length}/${capacity()}</span></div>`;
     $('lootPanel').querySelectorAll('[data-l]').forEach(el => el.onclick = () => this.takeLoot(+el.dataset.l));
   },
   takeLoot(i) {
@@ -436,7 +436,14 @@ $('eNG').onclick = () => {
   UI.toast('Novo Jogo+ ' + G.ngPlus + ': os zumbis estão mais fortes... e o loot, melhor!'); UI.startChapter(0);
 };
 $('dbox').onclick = () => UI.advance();
-document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') Sfx.play('click'); });
+document.addEventListener('click', (e) => {
+  if (e.target.tagName === 'BUTTON') Sfx.play('click');
+  const el = e.target.closest('[data-ui]'); if (el && typeof UI[el.dataset.ui] === 'function') UI[el.dataset.ui]();
+});
+// Impede que o jogo seja embutido em outros sites (clickjacking)
+if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.body.innerHTML = ''; } }
+// App instalável / offline
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ===== Laço principal =====
 let lastT = performance.now();

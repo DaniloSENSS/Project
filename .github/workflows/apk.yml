@@ -1,0 +1,70 @@
+# Gera o APK Android do jogo Joaquim e publica na aba "Releases" do repositório.
+name: APK do jogo Joaquim
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/joaquim/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Criar projeto Android (Capacitor)
+        run: |
+          mkdir app && cd app
+          npm init -y >/dev/null
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cp -r ../docs/joaquim www
+          rm -f www/sw.js
+          npx cap init "Joaquim" com.danilosenss.joaquim --web-dir=www
+          npx cap add android
+          npx cap sync android
+          # ícone do jogo
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            for f in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              t=android/app/src/main/res/mipmap-$d/$f
+              [ -f "$t" ] && cp www/icons/icon-192.png "$t"
+            done
+          done
+          # tela cheia e orientação livre
+          sed -i 's/android:configChanges=/android:screenOrientation="unspecified" android:configChanges=/' android/app/src/main/AndroidManifest.xml
+
+      - name: Compilar APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Joaquim.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Joaquim-apk
+          path: Joaquim.apk
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Joaquim — APK ${{ github.run_number }}
+          body: |
+            APK do jogo **Joaquim: O Último Amanhecer** para Android.
+            Baixe o `Joaquim.apk`, abra no celular e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
+          files: Joaquim.apk
