@@ -1,0 +1,456 @@
+'use strict';
+// ===== Entrada =====
+const $ = (id) => document.getElementById(id);
+const Input = {
+  keys: {}, pressed: {}, mouse: { x: 0, y: 0, down: false, pressed: false }, wheel: 0, touchMode: false,
+  touch: { mx: 0, my: 0, aim: null, fire: false, firePressed: false },
+  key(c) { return !!this.keys[c]; },
+  consume(c) { if (this.pressed[c]) { this.pressed[c] = false; return true; } return false; },
+  clear() { this.keys = {}; this.pressed = {}; this.mouse.down = false; this.touch.fire = false; this.touch.mx = this.touch.my = 0; },
+  worldMouse() { const vw = VW / ZOOM, vh = VH / ZOOM; return { x: G.cam.x - vw / 2 + this.mouse.x / ZOOM, y: G.cam.y - vh / 2 + this.mouse.y / ZOOM }; },
+};
+function handleKey(code, repeat) {
+  Sfx.init();
+  const st = G.state;
+  if (st === 'play') {
+    if (code === 'Escape' || code === 'KeyP') return UI.openPause();
+    if (code === 'KeyI' || code === 'Tab') return UI.openInventory();
+    Input.keys[code] = true; if (!repeat) Input.pressed[code] = true;
+  } else if (st === 'inventory') { if (code === 'KeyI' || code === 'Tab' || code === 'Escape') UI.closeInventory(); }
+  else if (st === 'loot') { if (code === 'KeyE' || code === 'Escape') UI.closeLoot(); else if (code === 'KeyF') UI.takeAll(); }
+  else if (st === 'pause') { if (code === 'Escape' || code === 'KeyP') UI.resume(); }
+  else if (st === 'cutscene') { if (code === 'Escape') UI.skipScene(); else if (['Enter', 'Space', 'KeyE', 'NumpadEnter'].includes(code) && !repeat) UI.advance(); }
+  else if (st === 'modal') { if (code === 'Escape') UI.closeModal(); }
+}
+window.addEventListener('keydown', (e) => {
+  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && e.target.tagName !== 'INPUT') e.preventDefault();
+  if (e.code === 'Space' && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+  handleKey(e.code, e.repeat);
+});
+window.addEventListener('keyup', (e) => { Input.keys[e.code] = false; });
+canvas.addEventListener('mousemove', (e) => { Input.mouse.x = e.clientX; Input.mouse.y = e.clientY; });
+canvas.addEventListener('mousedown', (e) => { Sfx.init(); if (e.button === 0) { Input.mouse.down = true; Input.mouse.pressed = true; } if (e.button === 2 && G.state === 'play') Input.pressed['Space'] = true; });
+window.addEventListener('mouseup', (e) => { if (e.button === 0) Input.mouse.down = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('wheel', (e) => { if (G.state === 'play') Input.wheel = 1; }, { passive: true });
+window.addEventListener('blur', () => { Input.clear(); if (G.state === 'play') UI.openPause(); });
+
+// ===== Toque =====
+function setupTouch() {
+  const tc = $('touch');
+  const stick = (el, onMove, onEnd) => {
+    let id = null; const knob = el.querySelector('.knob');
+    const upd = (t) => { const r = el.getBoundingClientRect(); let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2); const l = Math.hypot(dx, dy), m = 50; if (l > m) { dx = dx / l * m; dy = dy / l * m; } knob.style.transform = `translate(${dx}px,${dy}px)`; onMove(dx / m, dy / m); };
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); Sfx.init(); const t = e.changedTouches[0]; id = t.identifier; upd(t); }, { passive: false });
+    el.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === id) upd(t); }, { passive: false });
+    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = ''; onEnd(); } };
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  };
+  stick($('stickL'), (x, y) => { Input.touch.mx = Math.abs(x) > 0.15 ? x : 0; Input.touch.my = Math.abs(y) > 0.15 ? y : 0; }, () => { Input.touch.mx = Input.touch.my = 0; });
+  stick($('stickR'), (x, y) => { if (Math.hypot(x, y) > 0.25) { Input.touch.aim = Math.atan2(y, x); if (!Input.touch.fire) Input.touch.firePressed = true; Input.touch.fire = true; } }, () => { Input.touch.fire = false; Input.touch.aim = null; });
+  tc.querySelectorAll('.tbtn').forEach(b => b.addEventListener('touchstart', (e) => { e.preventDefault(); handleKey(b.dataset.k, false); setTimeout(() => { Input.keys[b.dataset.k] = false; }, 80); }, { passive: false }));
+}
+window.addEventListener('touchstart', function first() { Input.touchMode = true; window.removeEventListener('touchstart', first); UI.updateTouch(); }, { passive: true });
+setupTouch();
+
+// ===== Salvamento =====
+const SAVE_KEY = 'joaquim_zumbi_save_';
+const SLOTS = ['auto', '1', '2', '3'];
+function serialize() {
+  const p = G.player;
+  return {
+    v: 1, date: Date.now(), chapter: G.chapter, seed: G.seed, opened: G.opened, hasKey: G.hasKey, kills: G.kills, playtime: G.playtime, ngPlus: G.ngPlus,
+    marina: G.marina, readNotes: G.readNotes, uid: UID, pos: { x: p.x, y: p.y },
+    player: { hp: p.hp, stam: p.stam, lvl: p.lvl, xp: p.xp, pts: p.pts, attr: p.attr, inv: p.inv, eq: p.eq, active: p.active, throwSel: p.throwSel },
+  };
+}
+function saveGame(slot) {
+  try { localStorage.setItem(SAVE_KEY + slot, JSON.stringify(serialize())); return true; } catch (e) { UI.toast('Erro ao salvar: ' + e.message); return false; }
+}
+function readSave(slot) { try { const s = localStorage.getItem(SAVE_KEY + slot); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function latestSave() { let best = null, bs = null; for (const s of SLOTS) { const d = readSave(s); if (d && (!best || d.date > best.date)) { best = d; bs = s; } } return best ? { slot: bs, data: best } : null; }
+function loadGame(slot) {
+  const d = readSave(slot); if (!d) return UI.toast('Espaço vazio.');
+  G.player = newPlayer(); Object.assign(G.player, d.player);
+  G.chapter = d.chapter; G.seed = d.seed; G.opened = d.opened || {}; G.hasKey = !!d.hasKey; G.kills = d.kills || 0; G.playtime = d.playtime || 0; G.ngPlus = d.ngPlus || 0;
+  G.marina = d.marina || { head: null, body: null, legs: null, back: null }; G.readNotes = d.readNotes || []; UID = Math.max(UID, d.uid || 1);
+  fixInvSize();
+  UI.hideAll(); UI.startChapter(d.chapter, d.pos);
+}
+
+// ===== Interface =====
+const UI = {
+  sel: null, invTab: 'joaquim', scene: null, prevState: null,
+  show(id) { $(id).classList.add('on'); }, hide(id) { $(id).classList.remove('on'); },
+  hideAll() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); },
+  updateTouch() { $('touch').classList.toggle('on', Input.touchMode && G.state === 'play'); },
+  setState(s) { G.state = s; Input.clear(); this.updateTouch(); canvas.style.cursor = s === 'play' && !Input.touchMode ? 'none' : 'default'; },
+  toast(msg) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(this._tt); this._tt = setTimeout(() => t.style.opacity = 0, 2600); },
+
+  // --- Tela inicial ---
+  startScreen() {
+    this.hideAll(); this.setState('menu'); G.level = null; this.show('start');
+    const ls = latestSave();
+    $('bContinue').disabled = !ls;
+    $('contInfo').textContent = ls ? `${CHAPTERS[ls.data.chapter].name} · Nível ${ls.data.player.lvl} · ${new Date(ls.data.date).toLocaleString('pt-BR')}` : 'Nenhum jogo salvo';
+    $('bLoad').disabled = !ls;
+  },
+  newGame() {
+    Sfx.init(); Sfx.startMusic();
+    G.player = newPlayer(); G.chapter = 0; G.seed = (Math.random() * 1e9) | 0; G.opened = {}; G.hasKey = false; G.kills = 0; G.playtime = 0; G.ngPlus = 0; G.readNotes = [];
+    G.marina = { head: null, body: makeItem('regata', { color: '#c0392b' }), legs: makeItem('jeans', { color: '#2b2b33' }), back: null };
+    this.hideAll(); this.playScene('intro', () => this.startChapter(0));
+  },
+  // --- Carregamento ---
+  startChapter(ci, savedPos) {
+    Sfx.startMusic();
+    const ch = CHAPTERS[ci]; this.hideAll(); this.setState('loading'); this.show('loading');
+    $('ldTitle').textContent = ch.name; $('ldSub').textContent = ch.sub;
+    const bar = $('ldBar'), pct = $('ldPct'), tip = $('ldTip');
+    let k = 0, built = false; const dur = 1.6 + Math.random() * 0.8; const t0 = performance.now();
+    tip.textContent = '💡 ' + pick(TIPS); let tipT = t0;
+    const step = () => {
+      const now = performance.now(); k = Math.min(1, (now - t0) / 1000 / dur);
+      const eased = 1 - Math.pow(1 - k, 2); bar.style.width = (eased * 100).toFixed(1) + '%'; pct.textContent = Math.floor(eased * 100) + '%' + (eased < 0.4 ? ' · Gerando mapa...' : eased < 0.75 ? ' · Acordando os mortos...' : ' · Espalhando suprimentos...');
+      if (now - tipT > 2200) { tipT = now; tip.textContent = '💡 ' + pick(TIPS); }
+      if (!built && k > 0.35) { built = true; G.chapter = ci; buildLevel(ci, savedPos); }
+      if (k < 1) requestAnimationFrame(step);
+      else setTimeout(() => {
+        this.hide('loading'); this.setState('play');
+        if (!savedPos) saveGame('auto');
+        if (G.level.arena) {
+          if (!savedPos) this.playScene('arena', () => this.wakeBoss());
+          else setTimeout(() => this.wakeBoss(), 800);
+        } else if (savedPos) this.toast('Jogo carregado');
+        else this.toast(ch.name);
+      }, 250);
+    };
+    requestAnimationFrame(step);
+  },
+  wakeBoss() { if (G.boss) { G.boss.dormant = false; G.boss.alert = true; Sfx.play('roar'); shake(14); } },
+
+  // --- Diálogos ---
+  playScene(key, done) {
+    this.scene = { lines: STORY[key], i: 0, done, typed: 0, full: false, prev: G.state };
+    this.hideAll(); this.setState('cutscene'); this.show('dialogue'); this.showLine();
+  },
+  showLine() {
+    const sc = this.scene; const ln = sc.lines[sc.i];
+    const names = { joaquim: 'Joaquim', marina: 'Marina', radio: 'Rádio', supremo: 'Zumbi Supremo', narrador: '', valter: 'Dr. Válter' };
+    $('dName').textContent = ln.name || names[ln.who];
+    $('dName').style.color = ln.who === 'supremo' ? '#ff4a6a' : ln.who === 'marina' ? '#ff9ab0' : '#f1b93a';
+    $('portrait').style.display = ln.who === 'narrador' ? 'none' : 'block';
+    drawPortrait($('portrait'), ln.who);
+    const el = $('dText'); el.className = 'txt' + (ln.who === 'narrador' ? ' narr' : ''); el.textContent = '';
+    sc.typed = 0; sc.full = false; clearInterval(this._ti);
+    this._ti = setInterval(() => { sc.typed += 2; el.textContent = ln.t.slice(0, sc.typed); if (sc.typed % 6 === 0) Sfx.play('click'); if (sc.typed >= ln.t.length) { sc.full = true; clearInterval(this._ti); } }, 22);
+  },
+  advance() {
+    const sc = this.scene; if (!sc) return;
+    if (!sc.full) { clearInterval(this._ti); $('dText').textContent = sc.lines[sc.i].t; sc.full = true; return; }
+    sc.i++; if (sc.i >= sc.lines.length) this.endScene(); else this.showLine();
+  },
+  skipScene() { if (this.scene) { clearInterval(this._ti); this.endScene(); } },
+  endScene() {
+    const sc = this.scene; this.scene = null; this.hide('dialogue');
+    if (sc.done) sc.done(); else this.setState('play');
+  },
+
+  // --- Pausa ---
+  openPause() {
+    this.setState('pause'); this.show('pause');
+    $('pauseInfo').textContent = `${CHAPTERS[G.chapter].name} · Tempo ${fmtTime(G.playtime)} · ${G.kills} zumbis abatidos` + (G.ngPlus ? ` · NG+${G.ngPlus}` : '');
+  },
+  resume() { this.hideAll(); this.setState('play'); },
+
+  // --- Modal genérico ---
+  modal(html, back) { this.modalBack = back; this.hide('pause'); this.hide('start'); this.hide('death'); $('modalPanel').innerHTML = html; this.show('modal'); if (G.state !== 'menu' && G.state !== 'dead') this.setState('modal'); else this._mstate = G.state; },
+  closeModal() {
+    this.hide('modal'); const b = this.modalBack; this.modalBack = null;
+    if (b) b(); else if (G.level) { this.setState('play'); } else this.startScreen();
+  },
+  showControls(back) {
+    this.modal(`<h2>Controles</h2><table class="ctrl">
+      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Mover</td></tr>
+      <tr><td>Mouse</td><td>Mirar · <b>Clique</b> para atacar/atirar</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Correr (gasta energia)</td></tr>
+      <tr><td><kbd>Espaço</kbd> / Botão direito</td><td>Rolar (invulnerável por um instante)</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Revistar / Pegar / Interagir</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Recarregar</td></tr>
+      <tr><td><kbd>Q</kbd> / roda / <kbd>1</kbd><kbd>2</kbd></td><td>Trocar de arma</td></tr>
+      <tr><td><kbd>G</kbd> · <kbd>T</kbd></td><td>Arremessar granada/molotov · Alternar arremessável</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Cura rápida</td></tr>
+      <tr><td><kbd>I</kbd> / <kbd>Tab</kbd></td><td>Inventário, roupas e atributos</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Pegar tudo (na tela de loot)</td></tr>
+      <tr><td><kbd>Esc</kbd> / <kbd>P</kbd></td><td>Pausar</td></tr>
+      <tr><td>Celular</td><td>Analógico esquerdo move · direito mira e atira · botões na tela</td></tr>
+      </table><div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+  },
+  showOptions(back) {
+    this.modal(`<h2>Opções</h2>
+      <div class="row" style="margin:10px 0"><span style="width:160px">Volume</span><input type="range" id="optVol" min="0" max="1" step="0.05" value="${SETTINGS.vol}"></div>
+      <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optShake" ${SETTINGS.shake ? 'checked' : ''}> Tremor de tela</label></div>
+      <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optDmg" ${SETTINGS.dmgNums ? 'checked' : ''}> Números de dano</label></div>
+      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+    const saveS = () => { try { localStorage.setItem('joaquim_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
+    $('optVol').oninput = (e) => { SETTINGS.vol = +e.target.value; Sfx.setVol(SETTINGS.vol); saveS(); };
+    $('optShake').onchange = (e) => { SETTINGS.shake = e.target.checked; saveS(); };
+    $('optDmg').onchange = (e) => { SETTINGS.dmgNums = e.target.checked; saveS(); };
+  },
+  showCredits() {
+    this.modal(`<h2>Créditos</h2><p><b>Joaquim: O Último Amanhecer</b></p>
+      <p class="muted">Um jogo de sobrevivência em 2D. Toda a arte, sons e música são gerados por código (HTML5 Canvas + Web Audio), sem arquivos externos.</p>
+      <p>Protagonistas: <b>Joaquim</b> e <b>Marina</b>.<br>Vilão: <b>o Zumbi Supremo</b>, Paciente Zero do Laboratório Ômega.</p>
+      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`);
+  },
+  showSlots(mode, back) {
+    const rows = SLOTS.map(s => {
+      const d = readSave(s); const label = s === 'auto' ? 'Salvamento automático' : 'Espaço ' + s;
+      const info = d ? `<b>${label}</b><br>${CHAPTERS[d.chapter].name} · Nível ${d.player.lvl}${d.ngPlus ? ' · NG+' + d.ngPlus : ''}<br>${new Date(d.date).toLocaleString('pt-BR')} · ${fmtTime(d.playtime)}` : `<b>${label}</b><br>— vazio —`;
+      let btns = '';
+      if (mode === 'save' && s !== 'auto') btns += `<button class="btn sm" data-save="${s}">Salvar</button>`;
+      if (mode === 'load' && d) btns += `<button class="btn sm" data-load="${s}">Carregar</button>`;
+      if (d && s !== 'auto') btns += `<button class="btn sm" data-del="${s}">Apagar</button>`;
+      return `<div class="saveslot"><div class="info">${info}</div><div class="row">${btns}</div></div>`;
+    }).join('');
+    this.modal(`<h2>${mode === 'save' ? 'Salvar Jogo' : 'Carregar Jogo'}</h2><div class="slots">${rows}</div>
+      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Voltar</button></div>`, back);
+    const P = $('modalPanel');
+    P.querySelectorAll('[data-save]').forEach(b => b.onclick = () => { if (saveGame(b.dataset.save)) { Sfx.play('pickup'); this.toast('💾 Jogo salvo no espaço ' + b.dataset.save); this.showSlots(mode, back); } });
+    P.querySelectorAll('[data-load]').forEach(b => b.onclick = () => { this.modalBack = null; this.hide('modal'); loadGame(b.dataset.load); });
+    P.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Apagar este salvamento?')) { localStorage.removeItem(SAVE_KEY + b.dataset.del); this.showSlots(mode, back); } });
+  },
+  showNote(it) {
+    const back = G.state === 'inventory' ? () => { this.openInventory(); } : null;
+    this.hide('inventory');
+    this.modal(`<h2 style="font-size:28px">📜 Página de Diário</h2><p style="font-size:18px;line-height:1.5;font-style:italic;max-width:520px">"${NOTES[it.note]}"</p>
+      <div class="row" style="margin-top:14px"><button class="btn sm" onclick="UI.closeModal()">Fechar</button></div>`, back);
+  },
+
+  // --- Inventário ---
+  openInventory(tab) { if (tab) this.invTab = tab; this.setState('inventory'); this.hide('pause'); this.show('inventory'); this.renderInventory(); },
+  closeInventory() { this.hide('inventory'); this.sel = null; this.setState('play'); },
+  selItem() {
+    const s = this.sel; if (!s) return null; const p = G.player;
+    if (s.where === 'inv') return p.inv[s.idx] || null;
+    return (s.target === 'marina' ? G.marina : p.eq)[s.slot] || null;
+  },
+  renderInventory() {
+    const p = G.player; fixInvSize();
+    const marina = this.invTab === 'marina'; const st = stats(); const cap = capacity();
+    const holder = marina ? G.marina : p.eq;
+    const eqSlots = marina ? ['head', 'body', 'legs', 'back'] : ['w1', 'w2', 'head', 'body', 'legs', 'back'];
+    const eqHtml = eqSlots.map(k => {
+      const it = holder[k]; const sel = this.sel && this.sel.where === 'eq' && this.sel.slot === k;
+      return `<div class="eqslot ${it ? 'r' + (it.rar || 0) : ''} ${sel ? 'sel' : ''}" data-eq="${k}"><div class="lbl">${SLOT_NAMES[k]}${!marina && k === (p.active === 0 ? 'w1' : 'w2') ? ' ●' : ''}</div>${it ? `${ITEMS[it.id].icon} <span class="t${it.rar || 0}">${ITEMS[it.id].name}</span>` : '<span class="muted">vazio</span>'}</div>`;
+    }).join('');
+    const slots = p.inv.map((it, i) => {
+      if (!it) return `<div class="slot empty" data-i="${i}"></div>`;
+      const d = ITEMS[it.id]; const sel = this.sel && this.sel.where === 'inv' && this.sel.idx === i;
+      return `<div class="slot r${it.rar || 0} ${sel ? 'sel' : ''}" data-i="${i}" title="${d.name}">${d.icon}${it.qty > 1 ? `<span class="q">${it.qty}</span>` : ''}${it.color ? `<span class="sw" style="background:${it.color}"></span>` : ''}${d.kind === 'ranged' ? `<span class="q">${it.mag}</span>` : ''}</div>`;
+    }).join('');
+    const used = p.inv.filter(Boolean).length;
+    const attrs = [['forca', 'Força', '+8% dano corpo a corpo'], ['pontaria', 'Pontaria', '+8% dano à distância, menos dispersão'], ['vigor', 'Vigor', '+15 vida máxima'], ['agilidade', 'Agilidade', '+3% velocidade, +5 energia']];
+    const attrHtml = marina ? `<p class="muted" style="font-size:13px">Vista a Marina com as roupas que encontrar. Ela vai usá-las nas cenas e no final da história! As roupas dela não dão bônus ao Joaquim.</p>` :
+      `<div style="margin-top:10px;font-size:13px"><b>Atributos</b> <span class="muted">· Pontos: ${p.pts}</span>${attrs.map(a => `<div class="attr" title="${a[2]}"><span>${a[1]} <span class="muted">${p.attr[a[0]]}</span></span>${p.pts > 0 ? `<button class="btn sm" data-attr="${a[0]}">+</button>` : ''}</div>`).join('')}</div>
+       <div style="margin-top:8px;font-size:12px" class="muted">❤ ${Math.ceil(p.hp)}/${maxHp(p)} · 🛡 ${st.armor} · 👟 ${st.speed >= 0 ? '+' : ''}${st.speed}% · 🎯 ${st.crit}% crít.${st.poisonImmune ? ' · ☠ imune' : ''}${st.fireImmune ? ' · 🔥 imune' : ''}${st.heal ? ' · cura +' + st.heal + '%' : ''}</div>
+       <div style="font-size:12px" class="muted">Nível ${p.lvl} · XP ${p.xp}/${xpNeed(p.lvl)}</div>`;
+    $('invPanel').innerHTML = `
+      <button class="btn sm close-x" onclick="UI.closeInventory()">Fechar (I)</button>
+      <h2>Inventário</h2>
+      <div class="inv-wrap">
+        <div>
+          <div class="tabs"><div class="tab ${!marina ? 'on' : ''}" data-tab="joaquim">Joaquim</div><div class="tab ${marina ? 'on' : ''}" data-tab="marina">Marina 👗</div></div>
+          <canvas class="preview" id="prevCv" width="500" height="460"></canvas>
+          <div class="eqgrid">${eqHtml}</div>
+          ${attrHtml}
+        </div>
+        <div><div class="muted" style="margin-bottom:6px;font-size:13px">Mochila ${used}/${cap} · clique para ver, duplo clique para usar/equipar</div><div class="grid">${slots}</div></div>
+        <div class="details" id="invDetails"></div>
+      </div>`;
+    const P = $('invPanel');
+    P.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { this.invTab = t.dataset.tab; this.sel = null; this.renderInventory(); });
+    P.querySelectorAll('[data-i]').forEach(s => {
+      s.onclick = () => { const i = +s.dataset.i; if (!p.inv[i]) return; this.sel = { where: 'inv', idx: i }; Sfx.play('click'); this.renderInventory(); };
+      s.ondblclick = () => { const it = p.inv[+s.dataset.i]; if (!it) return; this.defaultAction(it); };
+    });
+    P.querySelectorAll('[data-eq]').forEach(s => s.onclick = () => { this.sel = { where: 'eq', slot: s.dataset.eq, target: this.invTab }; this.renderInventory(); });
+    P.querySelectorAll('[data-attr]').forEach(b => b.onclick = () => { if (p.pts <= 0) return; p.pts--; p.attr[b.dataset.attr]++; if (b.dataset.attr === 'vigor') p.hp += 15; Sfx.play('level'); this.renderInventory(); });
+    this.renderDetails();
+    this.drawPreview();
+  },
+  defaultAction(it) {
+    const d = ITEMS[it.id];
+    if (d.type === 'clothing' && this.invTab === 'marina') equipItem(it, 'marina');
+    else if (d.type === 'note') { useItem(it); return; }
+    else useItem(it);
+    this.sel = null; this.renderInventory();
+  },
+  renderDetails() {
+    const el = $('invDetails'); const it = this.selItem();
+    if (!it) { el.innerHTML = '<p class="muted">Selecione um item para ver detalhes.</p><p class="muted" style="font-size:12px">Raridades: <span class="t0">Comum</span> · <span class="t1">Incomum</span> · <span class="t2">Raro</span> · <span class="t3">Épico</span> · <span class="t4">Lendário</span></p>'; return; }
+    const d = ITEMS[it.id]; const p = G.player; const s = this.sel;
+    let html = `<h3 class="t${it.rar || 0}">${d.icon} ${d.name}</h3><div class="muted" style="font-size:12px;margin-bottom:8px">${['weapon', 'clothing'].includes(d.type) ? RARITY[it.rar || 0].n + ' · ' : ''}${{ weapon: 'Arma', ammo: 'Munição', consumable: 'Consumível', throwable: 'Arremessável', clothing: 'Roupa · ' + SLOT_NAMES[d.slot], note: 'Documento' }[d.type]}</div>`;
+    html += itemStatsHtml(it, s.where === 'inv' ? compareTarget(it, this.invTab) : null);
+    html += `<p class="muted" style="font-size:13px">${d.desc || ''}</p><div class="acts">`;
+    if (s.where === 'inv') {
+      if (d.type === 'consumable') html += `<button class="btn sm" data-act="use">Usar</button>`;
+      if (d.type === 'note') html += `<button class="btn sm" data-act="use">Ler</button>`;
+      if (d.type === 'weapon') html += `<button class="btn sm" data-act="w1">Equipar na Arma 1</button><button class="btn sm" data-act="w2">Equipar na Arma 2</button>`;
+      if (d.type === 'clothing') html += `<button class="btn sm" data-act="wearJ">Vestir no Joaquim</button><button class="btn sm" data-act="wearM">Vestir na Marina 👗</button>`;
+      if (d.type === 'throwable') html += `<button class="btn sm" data-act="use">Selecionar para arremesso</button>`;
+      html += `<button class="btn sm" data-act="drop">Descartar</button>`;
+    } else html += `<button class="btn sm" data-act="unequip">Remover</button>`;
+    html += '</div>';
+    el.innerHTML = html;
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+      const a = b.dataset.act;
+      if (a === 'use') { useItem(it); if (d.type === 'note') return; }
+      if (a === 'w1' || a === 'w2') equipItem(it, 'joaquim', a);
+      if (a === 'wearJ') { equipItem(it, 'joaquim'); }
+      if (a === 'wearM') { equipItem(it, 'marina'); }
+      if (a === 'drop') { p.inv[s.idx] = null; dropItem(it, p.x, p.y); Sfx.play('click'); }
+      if (a === 'unequip') { unequip(s.slot, s.target); }
+      this.sel = null; this.renderInventory();
+    });
+  },
+  drawPreview() {
+    const cv = $('prevCv'); if (!cv) return; const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+    const t = performance.now() / 1000;
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(250, 400, 120, 22, 0, 0, TAU); c.fill();
+    if (this.invTab === 'marina') drawHuman(c, 250, 400, buildLook(BASE_LOOK.marina, G.marina), { scale: 8, dir: Math.sin(t * 0.6) > 0 ? 1 : -1, t });
+    else { const w = activeWeapon(); drawHuman(c, 250, 400, buildLook(BASE_LOOK.joaquim, G.player.eq), { scale: 8, dir: 1, t, weapon: ITEMS[w.id].look, aim: -0.3 + Math.sin(t) * 0.15 }); }
+  },
+
+  // --- Loot ---
+  openLoot(c) { this.lootC = c; this.setState('loot'); this.show('loot'); this.renderLoot(); },
+  renderLoot() {
+    const c = this.lootC; const list = c.loot;
+    $('lootPanel').innerHTML = `<h2 style="font-size:30px">${CONTAINERS[c.type].name}</h2>
+      <div class="loot-list">${list.length ? list.map((it, i) => { const d = ITEMS[it.id]; return `<div class="loot-item r${it.rar || 0}" data-l="${i}"><span class="ic">${d.icon}</span><div style="flex:1"><div class="t${it.rar || 0}" style="font-weight:500">${d.name}${it.qty > 1 ? ' ×' + it.qty : ''}</div><div class="muted" style="font-size:12px">${lootLine(it)}</div></div>${it.color ? `<span style="width:14px;height:14px;border-radius:50%;background:${it.color};border:1px solid #000"></span>` : ''}</div>`; }).join('') : '<p class="muted">Vazio. Nada mais aqui.</p>'}</div>
+      <div class="row"><button class="btn sm" onclick="UI.takeAll()">Pegar tudo (F)</button><button class="btn sm" onclick="UI.closeLoot()">Fechar (E)</button><span class="muted" style="font-size:12px">Mochila ${G.player.inv.filter(Boolean).length}/${capacity()}</span></div>`;
+    $('lootPanel').querySelectorAll('[data-l]').forEach(el => el.onclick = () => this.takeLoot(+el.dataset.l));
+  },
+  takeLoot(i) {
+    const c = this.lootC; const it = c.loot[i]; const name = ITEMS[it.id].name; const q = it.qty;
+    if (addItem(it)) { c.loot.splice(i, 1); Sfx.play('pickup'); notify('+ ' + (q > 1 ? q + ' ' : '') + name, RARITY[it.rar || 0].c); }
+    else { this.toast('Inventário cheio! Descarte algo ou equipe uma mochila.'); }
+    this.renderLoot();
+  },
+  takeAll() { const c = this.lootC; if (!c) return; for (let i = c.loot.length - 1; i >= 0; i--) { const it = c.loot[i]; const q = it.qty; if (addItem(it)) { c.loot.splice(i, 1); notify('+ ' + (q > 1 ? q + ' ' : '') + ITEMS[it.id].name, RARITY[it.rar || 0].c); } } Sfx.play('pickup'); if (c.loot.length) this.toast('Inventário cheio!'); this.renderLoot(); if (!c.loot.length) setTimeout(() => { if (G.state === 'loot') this.closeLoot(); }, 250); },
+  closeLoot() { const c = this.lootC; if (c) { c.opened = c.loot.length === 0; if (c.opened) G.opened[c.id] = 1; } this.lootC = null; this.hide('loot'); this.setState('play'); },
+
+  // --- Morte ---
+  showDeath() {
+    this.hideAll(); this.show('death');
+    const p = G.player;
+    $('dCause').textContent = 'Morto por: ' + (p.killer || 'Zumbi');
+    $('dQuote').textContent = pick(DEATH_QUOTES);
+    $('dStats').innerHTML = `<div>Capítulo<b>${G.chapter + 1}</b></div><div>Nível<b>${p.lvl}</b></div><div>Abates<b>${G.kills}</b></div><div>Tempo<b>${fmtTime(G.playtime)}</b></div>`;
+    const ls = latestSave(); $('dLast').disabled = !ls; $('dRetry').disabled = !readSave('auto');
+  },
+  // --- Final ---
+  showEnding() {
+    this.hideAll(); this.setState('ending'); this.show('ending');
+    $('endText').textContent = 'Joaquim atravessou Vale Cinzento, derrotou o Zumbi Supremo e salvou a Marina. Com o sangue dela, a cura está a caminho.';
+    $('endStats').innerHTML = `<div>Nível<b>${G.player.lvl}</b></div><div>Abates<b>${G.kills}</b></div><div>Tempo<b>${fmtTime(G.playtime)}</b></div><div>Diários<b>${G.readNotes.length}/${NOTES.length}</b></div>`;
+  },
+  drawEnding() {
+    const cv = $('endCanvas'); const c = cv.getContext('2d'); const t = performance.now() / 1000; const W = cv.width, H = cv.height;
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a3a6a'); g.addColorStop(0.45, '#e8826a'); g.addColorStop(0.7, '#ffd08a'); g.addColorStop(1, '#3a2a2a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const sunY = H * 0.62 - Math.min(40, t * 4);
+    const sg = c.createRadialGradient(W / 2, sunY, 10, W / 2, sunY, 160); sg.addColorStop(0, 'rgba(255,240,200,1)'); sg.addColorStop(0.3, 'rgba(255,200,120,.6)'); sg.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = sg; c.fillRect(0, 0, W, H);
+    const r = mulberry32(7); c.fillStyle = '#1a1420'; for (let x = 0; x < W; x += 40 + r() * 30) { const h = 40 + r() * 110; c.fillRect(x, H * 0.68 - h, 30 + r() * 30, h); }
+    c.fillStyle = '#2a1e1e'; c.fillRect(0, H * 0.68, W, H);
+    drawHuman(c, W / 2 - 40, H * 0.9, buildLook(BASE_LOOK.joaquim, G.player.eq), { scale: 3.4, dir: 1, t, weapon: 'none' });
+    drawHuman(c, W / 2 + 40, H * 0.9, buildLook(BASE_LOOK.marina, G.marina), { scale: 3.3, dir: -1, t });
+    c.font = '22px sans-serif'; c.textAlign = 'center'; c.fillText('❤', W / 2, H * 0.9 - 175 - Math.sin(t * 2) * 6);
+  },
+};
+function compareTarget(it, tab) {
+  const d = ITEMS[it.id]; const p = G.player;
+  if (d.type === 'clothing') return (tab === 'marina' ? null : p.eq[d.slot]);
+  if (d.type === 'weapon') return activeWeapon() !== PUNHOS ? activeWeapon() : null;
+  return null;
+}
+function itemStatsHtml(it, cmp) {
+  const d = ITEMS[it.id]; const lines = [];
+  const line = (label, v, cv, fmt = (x) => x, higherBetter = true) => {
+    let cls = '', diff = '';
+    if (cv != null && cv !== v) { const up = (v > cv) === higherBetter; cls = up ? 'up' : 'down'; diff = ` (${v > cv ? '+' : ''}${fmt(Math.round((v - cv) * 10) / 10)})`; }
+    lines.push(`<div class="st ${cls}">${label}: ${fmt(v)}${diff}</div>`);
+  };
+  const cd = cmp ? ITEMS[cmp.id] : null;
+  if (d.type === 'weapon') {
+    const same = cd && cd.type === 'weapon';
+    line('Dano', Math.round(weaponDmg(it)) * (d.pellets || 1), same ? Math.round(weaponDmg(cmp)) * (cd.pellets || 1) : null);
+    line('Ataques/s', d.rate, same ? cd.rate : null);
+    if (d.kind === 'ranged') { lines.push(`<div class="st">Pente: ${it.mag}/${magSize(it)} · ${ITEMS[d.ammo].name}</div>`); if (d.pierce) lines.push(`<div class="st">Perfura ${d.pierce} inimigo(s)</div>`); lines.push(`<div class="st">Ruído: ${d.noise > 300 ? 'Alto' : 'Baixo'}</div>`); }
+    else lines.push(`<div class="st">Alcance: ${d.range} · Energia: ${d.stam}</div>`);
+    if (d.crit) lines.push(`<div class="st">Crítico +${d.crit}%</div>`);
+  } else if (d.type === 'clothing') {
+    const same = cd && cd.type === 'clothing';
+    line('Armadura', clothArmor(it), same ? clothArmor(cmp) : (cmp === null && G.player.eq[d.slot] == null ? 0 : null));
+    const b = clothBonus(it); const names = { speed: 'Velocidade %', crit: 'Crítico %', slots: 'Espaços', stam: 'Energia', heal: 'Cura %', poisonImmune: 'Imune a veneno', fireImmune: 'Imune a fogo' };
+    for (const k in b) lines.push(`<div class="st ${b[k] < 0 ? 'down' : 'up'}">${names[k]}${typeof b[k] === 'number' && !['poisonImmune', 'fireImmune'].includes(k) ? ': ' + (b[k] > 0 ? '+' : '') + b[k] : ''}</div>`);
+    lines.push(`<div class="st">Cor: <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${it.color};vertical-align:middle;border:1px solid #000"></span></div>`);
+  } else if (d.type === 'consumable') {
+    if (d.heal) lines.push(`<div class="st up">Cura: ${d.heal}</div>`);
+  } else if (d.type === 'throwable') lines.push(`<div class="st">Dano: ${d.dmg} · Raio: ${d.radius}</div>`);
+  if (it.qty > 1) lines.push(`<div class="st">Quantidade: ${it.qty}</div>`);
+  return lines.join('');
+}
+function lootLine(it) {
+  const d = ITEMS[it.id];
+  if (d.type === 'weapon') return RARITY[it.rar].n + ' · Dano ' + Math.round(weaponDmg(it)) * (d.pellets || 1);
+  if (d.type === 'clothing') return RARITY[it.rar].n + ' · ' + SLOT_NAMES[d.slot] + ' · 🛡 ' + clothArmor(it);
+  return d.desc || '';
+}
+
+// ===== Botões =====
+$('bNew').onclick = () => {
+  if (latestSave() && !confirm('Começar um novo jogo? Seus salvamentos manuais continuam guardados.')) return;
+  UI.newGame();
+};
+$('bContinue').onclick = () => { const ls = latestSave(); if (ls) { Sfx.init(); loadGame(ls.slot); } };
+$('bLoad').onclick = () => { Sfx.init(); UI.showSlots('load', () => UI.startScreen()); };
+$('bControls').onclick = () => UI.showControls(() => UI.startScreen());
+$('bOptions').onclick = () => UI.showOptions(() => UI.startScreen());
+$('bCredits').onclick = () => UI.showCredits();
+document.querySelectorAll('#pause [data-a]').forEach(b => b.onclick = () => {
+  const a = b.dataset.a; const back = () => UI.openPause();
+  if (a === 'resume') UI.resume();
+  if (a === 'inv') UI.openInventory();
+  if (a === 'save') UI.showSlots('save', back);
+  if (a === 'load') UI.showSlots('load', back);
+  if (a === 'controls') UI.showControls(back);
+  if (a === 'options') UI.showOptions(back);
+  if (a === 'menu') { if (confirm('Sair para o menu? Progresso não salvo será perdido.')) UI.startScreen(); }
+});
+$('dLast').onclick = () => { const ls = latestSave(); if (ls) loadGame(ls.slot); };
+$('dRetry').onclick = () => { if (readSave('auto')) loadGame('auto'); };
+$('dMenu').onclick = () => UI.startScreen();
+$('eMenu').onclick = () => UI.startScreen();
+$('eNG').onclick = () => {
+  G.ngPlus++; G.chapter = 0; G.seed = (Math.random() * 1e9) | 0; G.opened = {}; G.hasKey = false; G.player.hp = maxHp(G.player);
+  UI.toast('Novo Jogo+ ' + G.ngPlus + ': os zumbis estão mais fortes... e o loot, melhor!'); UI.startChapter(0);
+};
+$('dbox').onclick = () => UI.advance();
+document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') Sfx.play('click'); });
+
+// ===== Laço principal =====
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  try {
+    if (G.state === 'play') update(dt);
+    if (G.state === 'dead') { for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; } G.cam.shake = Math.max(0, G.cam.shake - dt * 30); }
+    if (G.state === 'menu' || !G.level) renderMenuBg(dt); else render();
+    if (G.state === 'inventory') UI.drawPreview();
+    if (G.state === 'ending') UI.drawEnding();
+    if (G.state === 'cutscene' && UI.scene) { const ln = UI.scene.lines[UI.scene.i]; if (ln && ln.who !== 'narrador' && ln.who !== 'radio') drawPortrait($('portrait'), ln.who); }
+  } catch (err) { console.error(err); }
+  requestAnimationFrame(loop);
+}
+UI.startScreen();
+requestAnimationFrame(loop);

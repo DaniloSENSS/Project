@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Joaquim: O Último Amanhecer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Creepster&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#07080c; --panel:#14161d; --panel2:#1c1f29; --line:#2c3140; --fg:#e8e6df; --muted:#9a9789;
+  --blood:#b3121d; --blood2:#e0303b; --toxic:#8fdc4a; --gold:#f1b93a;
+  --r0:#b9b9b9; --r1:#5fd05f; --r2:#4aa8ff; --r3:#c06bff; --r4:#ffb52e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10}
+.screen.on{display:flex}
+.dim{background:rgba(4,5,8,.78);backdrop-filter:blur(2px)}
+h1.title{font-family:Creepster,Rubik,sans-serif;font-weight:400;font-size:clamp(46px,9vw,110px);margin:0;color:var(--blood2);text-shadow:0 0 18px rgba(224,48,59,.55),0 6px 0 #3a0508;letter-spacing:3px;text-align:center;line-height:1}
+.subtitle{color:var(--muted);letter-spacing:4px;text-transform:uppercase;font-size:clamp(11px,1.6vw,15px);margin:10px 0 34px;text-align:center}
+.menu{display:flex;flex-direction:column;gap:10px;min-width:min(300px,86vw)}
+button.btn{font:inherit;font-weight:500;font-size:17px;padding:12px 18px;background:linear-gradient(#1f222c,#15171e);color:var(--fg);border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:.12s;text-align:left;position:relative}
+button.btn:hover:not(:disabled),button.btn.sel{border-color:var(--blood2);background:linear-gradient(#2a1316,#1a0c0e);transform:translateX(4px)}
+button.btn:disabled{opacity:.35;cursor:not-allowed}
+button.btn small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+button.sm{font-size:13px;padding:7px 12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;max-width:min(760px,94vw);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 14px;font-family:Creepster,Rubik;font-weight:400;font-size:38px;color:var(--blood2);letter-spacing:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+kbd{background:#262a36;border:1px solid #3b4152;border-bottom-width:3px;border-radius:4px;padding:1px 7px;font-family:inherit;font-size:13px}
+table.ctrl td{padding:5px 10px;vertical-align:top}
+/* Loading */
+#loading{background:#050507}
+#loading .chap{font-family:Creepster,Rubik;font-size:clamp(34px,6vw,64px);color:var(--fg);text-align:center;padding:0 16px}
+#loading .sub{color:var(--muted);margin:6px 0 40px;text-align:center}
+.bar{width:min(520px,80vw);height:10px;background:#16171c;border:1px solid #2b2d36;border-radius:6px;overflow:hidden}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,#6b0a10,var(--blood2));box-shadow:0 0 12px var(--blood2)}
+#loading .tip{margin-top:26px;color:#b8b4a6;max-width:min(560px,86vw);text-align:center;min-height:3em;font-size:15px}
+#loading .spinner{width:46px;height:46px;margin-bottom:28px;border:3px solid #222;border-top-color:var(--blood2);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Death */
+#death{background:radial-gradient(ellipse at center,rgba(90,0,6,.75),rgba(0,0,0,.95))}
+#death h1{font-family:Creepster,Rubik;font-weight:400;font-size:clamp(60px,12vw,140px);margin:0;color:var(--blood2);text-shadow:0 0 30px #f00;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.75;transform:scale(1.03)}}
+#death .cause{color:#d9b3b3;margin:6px 0 4px}
+#death .quote{font-style:italic;color:var(--muted);margin:0 0 26px;text-align:center;padding:0 16px}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 22px;margin:8px 0 24px;color:#ccc;font-size:14px}
+.stats b{display:block;color:var(--fg);font-size:20px}
+/* Dialogue */
+#dialogue{align-items:flex-end;justify-content:flex-end;padding:0 0 20px;background:linear-gradient(transparent 50%,rgba(0,0,0,.7))}
+.dbox{display:flex;gap:16px;width:min(900px,96vw);background:rgba(12,13,18,.95);border:1px solid #3a3f50;border-radius:10px;padding:16px;cursor:pointer;box-shadow:0 10px 40px #000}
+.dbox canvas{flex:0 0 auto;width:96px;height:96px;border-radius:8px;border:2px solid #333;background:#1a1d26}
+.dbox .name{font-weight:700;color:var(--gold);margin-bottom:6px;font-size:17px}
+.dbox .txt{font-size:17px;line-height:1.45;min-height:3em}
+.dbox .txt.narr{font-style:italic;color:#cfc9b8}
+.dbox .next{color:var(--muted);font-size:12px;text-align:right;margin-top:6px}
+/* Inventory */
+#inventory .panel,#loot .panel{max-width:min(1060px,97vw);width:100%}
+.inv-wrap{display:grid;grid-template-columns:250px 1fr 260px;gap:16px}
+@media (max-width:900px){.inv-wrap{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;padding:7px;background:#1b1e27;border:1px solid var(--line);border-radius:6px;cursor:pointer;text-align:center;font-size:14px}
+.tab.on{border-color:var(--gold);color:var(--gold)}
+.preview{display:block;margin:0 auto;height:200px;width:auto;max-width:100%;background:radial-gradient(#262a36,#101218);border-radius:8px;border:1px solid var(--line)}
+.eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.eqslot{background:#101218;border:1px dashed #3a3f50;border-radius:6px;padding:5px 7px;font-size:12px;cursor:pointer;min-height:44px}
+.eqslot .lbl{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}
+.eqslot.sel{outline:2px solid var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;align-content:start}
+.slot{aspect-ratio:1;background:#101218;border:2px solid #262a36;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px;position:relative;cursor:pointer}
+.slot:hover{background:#1a1d27}
+.slot.sel{outline:2px solid #fff}
+.slot .q{position:absolute;right:3px;bottom:1px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 0 3px #000}
+.slot .sw{position:absolute;left:3px;top:3px;width:9px;height:9px;border-radius:50%;border:1px solid #000}
+.slot.empty{border-style:dashed;cursor:default}
+.slot.lock{opacity:.25}
+.r0{border-color:var(--r0)!important}.r1{border-color:var(--r1)!important}.r2{border-color:var(--r2)!important}.r3{border-color:var(--r3)!important;box-shadow:0 0 8px rgba(192,107,255,.4)}.r4{border-color:var(--r4)!important;box-shadow:0 0 10px rgba(255,181,46,.55)}
+.t0{color:var(--r0)}.t1{color:var(--r1)}.t2{color:var(--r2)}.t3{color:var(--r3)}.t4{color:var(--r4)}
+.details{background:#101218;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;min-height:200px}
+.details h3{margin:0 0 4px;font-size:17px}
+.details .st{margin:2px 0;color:#d7d3c6}
+.details .st.up{color:#7be07b}.details .st.down{color:#ff7272}
+.details .acts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.attr{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:3px 0}
+.attr button{padding:1px 8px}
+.close-x{float:right;font-size:13px}
+.loot-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.loot-item{display:flex;align-items:center;gap:12px;background:#101218;border:2px solid #262a36;border-radius:6px;padding:8px 12px;cursor:pointer}
+.loot-item:hover{background:#1c1f29}
+.loot-item .ic{font-size:26px}
+/* Save slots */
+.slots{display:flex;flex-direction:column;gap:8px;min-width:min(460px,88vw)}
+.saveslot{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#101218;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.saveslot .info{font-size:13px;color:var(--muted)}
+.saveslot .info b{color:var(--fg);font-size:15px}
+/* Toast */
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:30;background:rgba(10,10,14,.92);border:1px solid var(--gold);color:var(--gold);padding:10px 18px;border-radius:8px;font-weight:500;pointer-events:none;opacity:0;transition:opacity .3s}
+/* Ending */
+#ending{background:#000}
+#ending canvas{width:min(720px,94vw);height:auto;border-radius:10px;border:1px solid #333}
+#ending h1{font-family:Creepster,Rubik;font-weight:400;color:var(--gold);font-size:clamp(40px,7vw,76px);margin:14px 0 0}
+/* Touch */
+#touch{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
+#touch.on{display:block}
+.tbtn{position:absolute;pointer-events:auto;width:54px;height:54px;border-radius:50%;background:rgba(30,32,42,.55);border:2px solid rgba(255,255,255,.22);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+.stick{position:absolute;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);pointer-events:auto}
+.stick .knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.25)}
+#menuBg{position:fixed;inset:0;z-index:0}
+.version{position:fixed;bottom:8px;right:12px;color:#555;font-size:12px;z-index:11}
+input[type=range]{width:180px;accent-color:var(--blood2)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="touch">
+  <div class="stick" id="stickL" style="left:22px"><div class="knob"></div></div>
+  <div class="stick" id="stickR" style="right:22px"><div class="knob"></div></div>
+  <div class="tbtn" data-k="KeyE" style="right:160px;bottom:104px">E</div>
+  <div class="tbtn" data-k="Space" style="right:160px;bottom:40px">⤳</div>
+  <div class="tbtn" data-k="KeyR" style="right:146px;bottom:176px">R</div>
+  <div class="tbtn" data-k="KeyQ" style="right:22px;bottom:168px">⇄</div>
+  <div class="tbtn" data-k="KeyG" style="right:84px;bottom:184px">💣</div>
+  <div class="tbtn" data-k="KeyH" style="left:40px;bottom:168px">🩹</div>
+  <div class="tbtn" data-k="KeyI" style="right:16px;top:150px">🎒</div>
+  <div class="tbtn" data-k="Escape" style="right:16px;top:210px">⏸</div>
+</div>
+
+<!-- Tela de início -->
+<div id="start" class="screen">
+  <h1 class="title">JOAQUIM</h1>
+  <div class="subtitle">O Último Amanhecer · Salve a Marina do Zumbi Supremo</div>
+  <div class="menu">
+    <button class="btn" id="bContinue">Continuar<small id="contInfo"></small></button>
+    <button class="btn" id="bNew">Novo Jogo</button>
+    <button class="btn" id="bLoad">Carregar Jogo</button>
+    <button class="btn" id="bControls">Controles</button>
+    <button class="btn" id="bOptions">Opções</button>
+    <button class="btn" id="bCredits">Créditos</button>
+  </div>
+</div>
+<div class="version">v1.0</div>
+
+<div id="loading" class="screen">
+  <div class="spinner"></div>
+  <div class="chap" id="ldTitle"></div>
+  <div class="sub" id="ldSub"></div>
+  <div class="bar"><div id="ldBar"></div></div>
+  <div class="muted" id="ldPct" style="margin-top:8px;font-size:13px">0%</div>
+  <div class="tip" id="ldTip"></div>
+</div>
+
+<div id="pause" class="screen dim">
+  <h1 class="title" style="font-size:72px">PAUSADO</h1>
+  <div class="subtitle" id="pauseInfo"></div>
+  <div class="menu">
+    <button class="btn" data-a="resume">Continuar</button>
+    <button class="btn" data-a="inv">Inventário e Roupas</button>
+    <button class="btn" data-a="save">Salvar Jogo</button>
+    <button class="btn" data-a="load">Carregar Jogo</button>
+    <button class="btn" data-a="controls">Controles</button>
+    <button class="btn" data-a="options">Opções</button>
+    <button class="btn" data-a="menu">Sair para o Menu</button>
+  </div>
+</div>
+
+<div id="death" class="screen">
+  <h1>VOCÊ MORREU</h1>
+  <div class="cause" id="dCause"></div>
+  <div class="quote" id="dQuote"></div>
+  <div class="stats" id="dStats"></div>
+  <div class="menu">
+    <button class="btn" id="dLast">Carregar último salvamento</button>
+    <button class="btn" id="dRetry">Recomeçar capítulo</button>
+    <button class="btn" id="dMenu">Menu principal</button>
+  </div>
+</div>
+
+<div id="dialogue" class="screen">
+  <div class="dbox" id="dbox">
+    <canvas id="portrait" width="96" height="96"></canvas>
+    <div style="flex:1">
+      <div class="name" id="dName"></div>
+      <div class="txt" id="dText"></div>
+      <div class="next">Clique / Enter para continuar · Esc para pular</div>
+    </div>
+  </div>
+</div>
+
+<div id="inventory" class="screen dim"><div class="panel" id="invPanel"></div></div>
+<div id="loot" class="screen dim"><div class="panel" id="lootPanel" style="max-width:520px"></div></div>
+<div id="modal" class="screen dim"><div class="panel" id="modalPanel"></div></div>
+
+<div id="ending" class="screen">
+  <canvas id="endCanvas" width="720" height="360"></canvas>
+  <h1>FIM</h1>
+  <div class="muted" id="endText" style="text-align:center;max-width:620px;margin:6px 16px 10px"></div>
+  <div class="stats" id="endStats"></div>
+  <div class="menu">
+    <button class="btn" id="eNG">Novo Jogo+ <small>Mantém nível, itens e roupas. Zumbis mais fortes.</small></button>
+    <button class="btn" id="eMenu">Menu principal</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
