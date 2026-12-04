@@ -169,7 +169,7 @@ function drawHead(ctx, L, o) {
     ctx.fillStyle = '#d4a017'; ctx.fillRect(-5, hy - 9, 10, 3);
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-5 + i * 4, hy - 9); ctx.lineTo(-3 + i * 4, hy - 13); ctx.lineTo(-1 + i * 4, hy - 9); ctx.fill(); }
   }
-  if (L.head) drawHat(ctx, L.head, hy);
+  if (L.head && L.head.color) drawHat(ctx, L.head, hy);
 }
 function drawHat(ctx, h, hy) {
   const c = h.color, d = shade(c, -35), l = shade(c, 35);

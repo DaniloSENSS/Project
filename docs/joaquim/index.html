@@ -63,6 +63,7 @@ table.ctrl td{padding:5px 10px;vertical-align:top}
 .dbox .name{font-weight:700;color:var(--gold);margin-bottom:6px;font-size:17px}
 .dbox .txt{font-size:17px;line-height:1.45;min-height:3em}
 .dbox .txt.narr{font-style:italic;color:#cfc9b8}
+#csSkip{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));opacity:.75;z-index:2}
 .dbox .next{color:var(--muted);font-size:12px;text-align:right;margin-top:6px}
 /* Inventory */
 #inventory .panel,#loot .panel{max-width:min(1060px,97vw);width:100%}
@@ -232,6 +233,7 @@ input[type=range]{width:180px;accent-color:var(--blood2)}
 </div>
 
 <div id="dialogue" class="screen">
+  <button id="csSkip" class="btn sm" data-ui="skipScene">Pular ⏭</button>
   <div class="dbox" id="dbox">
     <canvas id="portrait" width="96" height="96"></canvas>
     <div style="flex:1">
@@ -265,6 +267,7 @@ input[type=range]{width:180px;accent-color:var(--blood2)}
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
+<script src="js/cutscene.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

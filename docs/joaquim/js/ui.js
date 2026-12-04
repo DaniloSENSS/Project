@@ -159,9 +159,17 @@ const UI = {
 
   // --- Diálogos ---
   playScene(key, done) {
+    if (typeof CUTSCENES !== 'undefined' && CUTSCENES[key]) {
+      this.scene = { cs: true, lines: [], i: 0, done, typed: 0, full: true, prev: G.state };
+      this.hideAll(); this.setState('cutscene'); this.show('dialogue'); this.csHide();
+      CS.start(key, () => this.endScene());
+      return;
+    }
     this.scene = { lines: STORY[key], i: 0, done, typed: 0, full: false, prev: G.state };
-    this.hideAll(); this.setState('cutscene'); this.show('dialogue'); this.showLine();
+    this.hideAll(); this.setState('cutscene'); this.show('dialogue'); $('dbox').style.visibility = ''; this.showLine();
   },
+  csSay(line) { const sc = this.scene; if (!sc) return; sc.lines = [line]; sc.i = 0; $('dbox').style.visibility = ''; this.showLine(); },
+  csHide() { clearInterval(this._ti); $('dbox').style.visibility = 'hidden'; },
   showLine() {
     const sc = this.scene; const ln = sc.lines[sc.i];
     const names = { joaquim: 'Joaquim', marina: 'Marina', radio: 'Rádio', supremo: 'Zumbi Supremo', narrador: '', valter: 'Dr. Válter' };
@@ -175,12 +183,13 @@ const UI = {
   },
   advance() {
     const sc = this.scene; if (!sc) return;
+    if (sc.cs) { if (!sc.full && sc.lines[0]) { clearInterval(this._ti); $('dText').textContent = sc.lines[0].t; sc.full = true; return; } CS.tap(); return; }
     if (!sc.full) { clearInterval(this._ti); $('dText').textContent = sc.lines[sc.i].t; sc.full = true; return; }
     sc.i++; if (sc.i >= sc.lines.length) this.endScene(); else this.showLine();
   },
-  skipScene() { if (this.scene) { clearInterval(this._ti); this.endScene(); } },
+  skipScene() { if (this.scene) { clearInterval(this._ti); if (this.scene.cs) CS.stop(); this.endScene(); } },
   endScene() {
-    const sc = this.scene; this.scene = null; this.hide('dialogue');
+    const sc = this.scene; if (!sc) return; this.scene = null; this.hide('dialogue'); $('dbox').style.visibility = ''; CS.active = false;
     if (sc.done) sc.done(); else this.setState('play');
   },
 
@@ -473,7 +482,7 @@ $('eNG').onclick = () => {
   G.ngPlus++; G.chapter = 0; G.seed = (Math.random() * 1e9) | 0; G.opened = {}; G.hasKey = false; G.player.hp = maxHp(G.player);
   UI.toast('Novo Jogo+ ' + G.ngPlus + ': os zumbis estão mais fortes... e o loot, melhor!'); UI.startChapter(0);
 };
-$('dialogue').addEventListener('click', () => UI.advance());
+$('dialogue').addEventListener('click', (e) => { if (!e.target.closest('#csSkip')) UI.advance(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Input.clear(); if (G.state === 'play') UI.openPause(); } });
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 document.addEventListener('click', (e) => {
@@ -493,12 +502,14 @@ function loop(now) {
   try {
     if (G.state === 'play') { update(dt); perfTick(dt); }
     if (G.state === 'dead') { for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; } G.cam.shake = Math.max(0, G.cam.shake - dt * 30); }
-    if (G.state === 'menu' || !G.level) renderMenuBg(dt); else render();
+    if (G.state === 'cutscene' && CS.active) { CS.update(dt); CS.render(); }
+    else if (G.state === 'menu' || !G.level) renderMenuBg(dt); else render();
     if (G.state === 'inventory') UI.drawPreview();
     if (G.state === 'ending') UI.drawEnding();
-    if (G.state === 'cutscene' && UI.scene) { const ln = UI.scene.lines[UI.scene.i]; if (ln && ln.who !== 'narrador' && ln.who !== 'radio') drawPortrait($('portrait'), ln.who); }
+    if (G.state === 'cutscene' && UI.scene && UI.scene.lines.length) { const ln = UI.scene.lines[UI.scene.i]; if (ln && ln.who !== 'narrador' && ln.who !== 'radio') drawPortrait($('portrait'), ln.who); }
   } catch (err) { console.error(err); }
   requestAnimationFrame(loop);
 }
+if (IS_TOUCH) document.querySelector('#dbox .next').textContent = 'Toque para continuar';
 UI.startScreen();
 requestAnimationFrame(loop);
