@@ -5,7 +5,7 @@ const ctx = canvas.getContext('2d');
 const lightCv = document.createElement('canvas'); const lctx = lightCv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1, ZOOM = 1;
 let UID = 1;
-const SETTINGS = { vol: 0.6, shake: true, dmgNums: true };
+const SETTINGS = { vol: 0.6, shake: true, dmgNums: true, vibe: true, eco: false };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('joaquim_settings') || '{}')); } catch (e) { }
 
 const G = {
@@ -15,12 +15,33 @@ const G = {
   readNotes: [], lastExitMsg: 0, objective: '',
 };
 
+// Qualidade adaptativa: baixa a resolução de desenho se o celular não aguentar 60 FPS
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+const Q = { scale: 0, cap: 1, lightDiv: 2, fx: 1, acc: 0, n: 0, vignette: null };
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
   VW = window.innerWidth; VH = window.innerHeight;
-  canvas.width = VW * DPR; canvas.height = VH * DPR;
-  lightCv.width = Math.ceil(VW / 2); lightCv.height = Math.ceil(VH / 2);
+  Q.cap = Math.min(IS_TOUCH ? 1.5 : 2, window.devicePixelRatio || 1);
+  if (!Q.scale) Q.scale = Q.cap; Q.scale = Math.min(Q.scale, Q.cap);
+  DPR = Q.scale;
+  canvas.width = Math.round(VW * DPR); canvas.height = Math.round(VH * DPR);
+  Q.lightDiv = IS_TOUCH ? 3 : 2;
+  lightCv.width = Math.ceil(VW / Q.lightDiv); lightCv.height = Math.ceil(VH / Q.lightDiv);
   ZOOM = clamp(Math.min(VW / 820, VH / 560), 0.65, 1.8);
+  // vinheta de dano pré-desenhada
+  const v = document.createElement('canvas'); v.width = Math.ceil(VW / 4); v.height = Math.ceil(VH / 4); const vx = v.getContext('2d');
+  const g = vx.createRadialGradient(v.width / 2, v.height / 2, Math.min(v.width, v.height) * 0.3, v.width / 2, v.height / 2, Math.max(v.width, v.height) * 0.7);
+  g.addColorStop(0, 'rgba(150,0,0,0)'); g.addColorStop(1, 'rgba(150,0,0,1)'); vx.fillStyle = g; vx.fillRect(0, 0, v.width, v.height); Q.vignette = v;
+  if (typeof UI !== 'undefined' && UI.layoutTouch) UI.layoutTouch();
+}
+function perfTick(dt) {
+  if (G.state !== 'play') return;
+  Q.acc += dt; Q.n++;
+  if (Q.acc < 2) return;
+  const avg = Q.acc / Q.n * 1000; Q.acc = 0; Q.n = 0;
+  const target = SETTINGS.eco ? 36 : 21;
+  if (avg > target && Q.scale > 0.75) { Q.scale = Math.max(0.75, Q.scale - 0.25); resize(); }
+  else if (avg < target * 0.65 && Q.scale < Q.cap) { Q.scale = Math.min(Q.cap, Q.scale + 0.25); resize(); }
+  Q.fx = avg > target + 4 ? 0.5 : 1;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -129,7 +150,7 @@ function gainXp(n) {
   while (p.xp >= need) {
     p.xp -= need; p.lvl++; p.pts += 1; need = xpNeed(p.lvl);
     p.hp = Math.min(maxHp(p), p.hp + 30);
-    Sfx.play('level'); floatText(p.x, p.y - 50, 'NÍVEL ' + p.lvl + '!', '#ffd23a', 20);
+    Sfx.play('level'); buzz([30, 40, 30]); floatText(p.x, p.y - 50, 'NÍVEL ' + p.lvl + '!', '#ffd23a', 20);
     notify('⭐ Nível ' + p.lvl + '! +1 ponto de atributo (abra o inventário com I)', '#ffd23a');
   }
 }
@@ -225,10 +246,11 @@ function revealAround(x, y) {
 // ===== Efeitos =====
 function floatText(x, y, text, color = '#fff', size = 14) { G.texts.push({ x, y, text, color, size, life: 0.9, max: 0.9, vy: -40 }); }
 function particles(x, y, n, color, spd = 120, life = 0.5, size = 3, grav = 0) {
+  if (G.fx.length > 220) return; n = Math.ceil(n * Q.fx);
   for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(spd * 0.3, spd); G.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(life * 0.5, life), max: life, color, size: rnd(size * 0.5, size), grav }); }
 }
 function shake(n) { if (SETTINGS.shake) G.cam.shake = Math.max(G.cam.shake, n); }
-function addLight(x, y, r, life, color = 'rgba(255,200,120,1)') { G.lights.push({ x, y, r, life, max: life, color }); }
+function addLight(x, y, r, life, color = 'rgba(255,200,120,1)') { if (G.lights.length > 24) return; G.lights.push({ x, y, r, life, max: life, rgb: (color.match(/\d+,\s*\d+,\s*\d+/) || ['255,200,120'])[0].replace(/\s/g, '') }); }
 function bloodDecal(x, y, size = 1, color = 'rgba(100,0,0,.55)') {
   const c = G.level.canvas.getContext('2d'); c.fillStyle = color;
   for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + rnd(-12, 12) * size, y + rnd(-12, 12) * size, rnd(2, 7) * size, 0, TAU); c.fill(); }
@@ -263,7 +285,7 @@ function playerAttack(pressed) {
   } else {
     if (p.reloading > 0) return;
     if ((w.mag || 0) <= 0) { if (pressed) { if (countItem(d.ammo) > 0) startReload(); else { Sfx.play('empty'); floatText(p.x, p.y - 44, 'Sem munição!', '#ff7272', 12); p.atkCd = 0.3; } } return; }
-    if (!d.auto && !pressed) return;
+    if (!d.auto && !pressed && !Input.touchMode) return;
     w.mag--; p.atkCd = 1 / d.rate;
     const dmgBase = weaponDmg(w) * (1 + p.attr.pontaria * 0.08);
     const spread = d.spread * (1 - Math.min(0.6, p.attr.pontaria * 0.08)) * (p.moving ? 1.3 : 1);
@@ -382,7 +404,7 @@ function damageEnemy(e, dmg, o = {}) {
 }
 function killEnemy(e) {
   const p = G.player;
-  Sfx.play('die'); particles(e.x, e.y - 15, 18, '#5a0a0a', 180, 0.7, 4, 300); bloodDecal(e.x, e.y, e.d.scale);
+  Sfx.play('die'); buzz(12); particles(e.x, e.y - 15, 18, '#5a0a0a', 180, 0.7, 4, 300); bloodDecal(e.x, e.y, e.d.scale);
   G.kills++; gainXp(Math.round(e.d.xp * (1 + G.ngPlus * 0.3)));
   if (e.d.exploder) explode(e.x, e.y, 90, e.dmg, false);
   const ci = G.chapter;
@@ -406,12 +428,12 @@ function hurtPlayer(dmg, src = 'Zumbi', type = 'hit') {
   if (type === 'hit') dmg = dmg * (1 - s.armor / (s.armor + 45));
   dmg = Math.max(1, Math.round(dmg));
   p.hp -= dmg; p.hurt = 0.25; p.killer = src;
-  if (type === 'hit') { p.iframes = 0.35; shake(7); Sfx.play('hurt'); particles(p.x, p.y - 20, 8, '#a00', 120, 0.4, 3, 300); }
+  if (type === 'hit') { p.iframes = 0.35; shake(7); Sfx.play('hurt'); buzz(40); particles(p.x, p.y - 20, 8, '#a00', 120, 0.4, 3, 300); }
   floatText(p.x + rnd(-6, 6), p.y - 46, '-' + dmg, '#ff4a4a', 15);
   if (p.hp <= 0) { p.hp = 0; playerDie(); }
 }
 function explode(x, y, radius, dmg, fromPlayer) {
-  Sfx.play('boom'); shake(16); addLight(x, y, radius * 3, 0.35, 'rgba(255,170,80,1)');
+  Sfx.play('boom'); shake(16); buzz(70); addLight(x, y, radius * 3, 0.35, 'rgba(255,170,80,1)');
   particles(x, y, 40, '#ffb347', 300, 0.6, 5); particles(x, y, 25, '#555', 160, 1, 6);
   G.hazards.push({ type: 'ring', x, y, r: 0, max: radius, life: 0.3, maxLife: 0.3 });
   bloodDecal(x, y, 1.6, 'rgba(10,10,10,.6)');
@@ -434,7 +456,8 @@ function update(dt) {
   let pref;
   if (Input.touchMode) { if (ml > 0.2) p.face = Math.atan2(my, mx); pref = p.face != null ? p.face : p.aim; }
   else { const wm = Input.worldMouse(); pref = Math.atan2(wm.y - (p.y - 20), wm.x - p.x); }
-  G.target = findTarget(aw.kind === 'melee' ? aw.range + 120 : 520, Input.touchMode ? null : pref);
+  p.tgtT = (p.tgtT || 0) - dt;
+  if (p.tgtT <= 0 || !G.target || G.target.hp <= 0) { p.tgtT = 0.1; G.target = findTarget(aw.kind === 'melee' ? aw.range + 120 : 520, Input.touchMode ? null : pref); }
   const firingNow = Input.mouse.down || Input.mouse.pressed || Input.touch.fire || Input.touch.firePressed;
   if (firingNow) p.lockT = 0.5; else p.lockT = (p.lockT || 0) - dt;
   if (G.target && (Input.touchMode || p.lockT > 0)) { const t = G.target; p.aim = Math.atan2(t.y - 14 * t.d.scale - (p.y - 20), t.x - p.x); }
@@ -479,12 +502,10 @@ function update(dt) {
   // recarga automática quando parado de atirar
   if (aw.kind === 'ranged' && p.idleT > 0.9 && p.reloading <= 0) { const w = activeWeapon(); if (w.mag < magSize(w) && countItem(aw.ammo) > 0) startReload(); }
 
-  // auto pegar munição ao passar por cima
+  // pegar itens ao passar por cima (no celular, todos; no PC, munição e chave)
   for (let i = G.items.length - 1; i >= 0; i--) {
     const gi = G.items[i]; gi.t += dt;
-    if (gi.t > 0.5 && !gi.key && ITEMS[gi.item.id].type === 'ammo' && dist(gi.x, gi.y, p.x, p.y) < 24) {
-      const q0 = gi.item.qty; if (addItem(gi.item)) { G.items.splice(i, 1); notify('+' + q0 + ' ' + ITEMS[gi.item.id].name, '#e8d27a'); Sfx.play('pickup'); }
-    }
+    if (gi.t > 0.5 && dist(gi.x, gi.y, p.x, p.y) < 26 && (gi.key || Input.touchMode || ITEMS[gi.item.id].type === 'ammo')) pickupGround(gi, true);
   }
   // fluxo de perseguição
   computeFlow();
@@ -630,7 +651,7 @@ function summon(type, n) {
   for (let i = 0; i < n; i++) { const a = rnd(0, TAU); const x = b.x + Math.cos(a) * 80, y = b.y + Math.sin(a) * 80; if (!blocked(x, y, 12)) { const e = spawnEnemy(type, x, y); e.alert = true; particles(x, y, 12, '#3a1a2a', 120, 0.6, 4); } }
 }
 function bossDefeated(b) {
-  G.boss = null; shake(30); Sfx.play('roar');
+  G.boss = null; shake(30); Sfx.play('roar'); buzz([80, 60, 200]);
   for (let i = 0; i < 5; i++) setTimeout(() => { explodeFx(b.x + rnd(-40, 40), b.y + rnd(-60, 10)); }, i * 180);
   for (const e of G.enemies.slice()) if (e !== b) { e.hp = 0; particles(e.x, e.y, 10, '#5a0a0a', 120, 0.5, 3); }
   G.enemies = G.enemies.filter(e => e === b);
@@ -702,6 +723,15 @@ function updateHazards(dt) {
 }
 
 // ===== Interação =====
+function pickupGround(gi, auto) {
+  const i = G.items.indexOf(gi); if (i < 0) return false;
+  if (gi.key) { G.items.splice(i, 1); G.hasKey = true; G.objective = 'Vá até a saída (porta brilhante)'; Sfx.play('level'); buzz([40, 30, 40]); UI.toast('🗝️ ' + KEY_NAMES[G.chapter] + ' obtida! Encontre a saída.'); return true; }
+  const name = itemName(gi.item), q = gi.item.qty;
+  if (addItem(gi.item)) { G.items.splice(G.items.indexOf(gi), 1); Sfx.play('pickup'); notify('+ ' + (q > 1 ? q + ' ' : '') + name, RARITY[gi.item.rar || 0].c); return true; }
+  if (!auto) UI.toast('Inventário cheio!');
+  else if (!gi.warned) { gi.warned = true; notify('Mochila cheia: ' + name, '#ff9a6a'); }
+  return false;
+}
 function nearestInteract() {
   const p = G.player; let best = null, bd = 46;
   for (const c of G.level.containers) { if (c.opened) continue; const d = dist(c.x, c.y, p.x, p.y); if (d < bd + (c.type === 'carro' ? 14 : 0)) { bd = d; best = { kind: 'cont', o: c }; } }
@@ -718,11 +748,7 @@ function interact() {
     c.opened = true; G.opened[c.id] = 1; Sfx.play('open');
     UI.openLoot(c);
   } else if (n.kind === 'item') {
-    const gi = n.o;
-    if (gi.key) { G.items.splice(G.items.indexOf(gi), 1); G.hasKey = true; G.objective = 'Vá até a saída (porta brilhante)'; Sfx.play('level'); UI.toast('🗝️ ' + KEY_NAMES[G.chapter] + ' obtida! Encontre a saída.'); return; }
-    const name = itemName(gi.item), q = gi.item.qty;
-    if (addItem(gi.item)) { G.items.splice(G.items.indexOf(gi), 1); Sfx.play('pickup'); notify('+ ' + (q > 1 ? q + ' ' : '') + name, RARITY[gi.item.rar || 0].c); }
-    else UI.toast('Inventário cheio!');
+    pickupGround(n.o, false);
   } else if (n.kind === 'cage') {
     G.cageOpen = true; Sfx.play('door'); UI.playScene('ending', () => UI.showEnding());
   }

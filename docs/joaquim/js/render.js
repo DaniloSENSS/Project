@@ -17,8 +17,7 @@ function render() {
   // saída
   if (lv.exit) {
     const ex = lv.exit.x, ey = lv.exit.y; const pulse = 0.5 + Math.sin(t * 3) * 0.3;
-    const g = ctx.createRadialGradient(ex, ey, 4, ex, ey, 46); const col = G.hasKey ? '120,255,140' : '255,90,90';
-    g.addColorStop(0, `rgba(${col},${0.5 * pulse + 0.2})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 46, 0, TAU); ctx.fill();
+    drawGlow(ctx, ex, ey, 50, G.hasKey ? '120,255,140' : '255,90,90', 0.5 * pulse + 0.2);
     ctx.fillStyle = '#2a1c12'; rr(ctx, ex - 14, ey - 22, 28, 34, 3); ctx.fill(); ctx.fillStyle = G.hasKey ? '#5a8a4a' : '#6a3a2a'; ctx.fillRect(ex - 11, ey - 19, 22, 28);
     ctx.fillStyle = '#d4a017'; ctx.beginPath(); ctx.arc(ex + 6, ey - 4, 2, 0, TAU); ctx.fill();
     ctx.font = 'bold 10px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(G.hasKey ? 'SAÍDA' : '🔒 SAÍDA', ex, ey - 28);
@@ -27,7 +26,7 @@ function render() {
   for (const h of G.hazards) {
     const k = h.life / h.maxLife;
     if (h.type === 'acid') { ctx.fillStyle = `rgba(130,210,60,${0.35 * Math.min(1, k * 3)})`; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(200,255,120,${0.5 * k})`; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(h.x + Math.sin(t * 2 + i * 2) * h.r * 0.5, h.y + Math.cos(t * 3 + i) * h.r * 0.4, 2 + (i % 2), 0, TAU); ctx.fill(); } }
-    else if (h.type === 'fire') { const g = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, h.r); g.addColorStop(0, `rgba(255,200,80,${0.6 * Math.min(1, k * 2)})`); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill(); }
+    else if (h.type === 'fire') drawGlow(ctx, h.x, h.y, h.r * 1.15, '255,150,50', 0.75 * Math.min(1, k * 2));
     else if (h.type === 'warn') { ctx.strokeStyle = `rgba(255,60,60,${0.5 + Math.sin(t * 20) * 0.3})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,60,60,.25)'; ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (1 - k), 0, TAU); ctx.fill(); }
     else if (h.type === 'ring') { ctx.strokeStyle = `rgba(255,220,160,${k})`; ctx.lineWidth = 6 * k + 1; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke(); }
     else if (h.type === 'shock') { ctx.strokeStyle = `rgba(190,80,200,${k})`; ctx.lineWidth = 14 * k + 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke(); }
@@ -64,17 +63,18 @@ function render() {
 
   // ===== Iluminação =====
   const dark = CHAPTERS[G.chapter].dark;
-  const L = lctx; const s2 = 0.5;
+  const L = lctx; const s2 = 1 / Q.lightDiv;
   L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, lightCv.width, lightCv.height);
   L.fillStyle = `rgba(4,5,14,${dark})`; L.fillRect(0, 0, lightCv.width, lightCv.height);
   L.globalCompositeOperation = 'destination-out';
   const toL = (x, y) => [(x - left) * ZOOM * s2, (y - top) * ZOOM * s2];
-  const hole = (x, y, r, a = 1) => { const [lx, ly] = toL(x, y); const rr2 = r * ZOOM * s2; const g = L.createRadialGradient(lx, ly, 0, lx, ly, rr2); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.beginPath(); L.arc(lx, ly, rr2, 0, TAU); L.fill(); };
+  const LW = lightCv.width, LH = lightCv.height;
+  const hole = (x, y, r, a = 1) => { const [lx, ly] = toL(x, y); const rr2 = r * ZOOM * s2; if (lx + rr2 < 0 || ly + rr2 < 0 || lx - rr2 > LW || ly - rr2 > LH) return; drawGlow(L, lx, ly, rr2, '0,0,0', a); };
   hole(p.x, p.y - 10, 210, 0.95);
   { // lanterna
-    const [lx, ly] = toL(p.x, p.y - 16); const R = 420 * ZOOM * s2; const g = L.createRadialGradient(lx, ly, 0, lx, ly, R);
-    g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(0.7, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g;
-    L.beginPath(); L.moveTo(lx, ly); L.arc(lx, ly, R, p.aim - 0.42, p.aim + 0.42); L.closePath(); L.fill();
+    const [lx, ly] = toL(p.x, p.y - 16); const R = 420 * ZOOM * s2;
+    L.save(); L.beginPath(); L.moveTo(lx, ly); L.arc(lx, ly, R, p.aim - 0.42, p.aim + 0.42); L.closePath(); L.clip();
+    drawGlow(L, lx, ly, R * 1.15, '0,0,0', 1); L.restore();
   }
   for (const l of G.lights) hole(l.x, l.y, l.r * (l.life / l.max * 0.5 + 0.5), 1);
   for (const h of G.hazards) if (h.type === 'fire') hole(h.x, h.y, h.r * 2.2, 0.8); else if (h.type === 'acid') hole(h.x, h.y, h.r * 1.5, 0.4);
@@ -86,7 +86,7 @@ function render() {
   ctx.drawImage(lightCv, 0, 0, VW, VH);
   // brilhos coloridos
   ctx.globalCompositeOperation = 'lighter';
-  for (const l of G.lights) { const [x, y] = worldToScreen(l.x, l.y, left, top); const r = l.r * ZOOM * 0.6; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, l.color.replace(',1)', `,${0.35 * l.life / l.max})`)); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (const l of G.lights) { const [x, y] = worldToScreen(l.x, l.y, left, top); drawGlow(ctx, x, y, l.r * ZOOM * 0.6, l.rgb, 0.35 * l.life / l.max); }
   ctx.globalCompositeOperation = 'source-over';
 
   // ===== Sobreposições no mundo (acima da escuridão) =====
@@ -144,8 +144,7 @@ function drawPlayer(p, t) {
 }
 function drawEnemy(e, t) {
   if (e.d.boss) {
-    const g = ctx.createRadialGradient(e.x, e.y - 40, 10, e.x, e.y - 40, 110); g.addColorStop(0, 'rgba(160,40,120,.35)'); g.addColorStop(1, 'rgba(160,40,120,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y - 40, 110, 0, TAU); ctx.fill();
+    drawGlow(ctx, e.x, e.y - 40, 115, '160,40,120', 0.4);
   }
   if ((e.state === 'windup' && e.charging) || e.state === 'chargeWind') {
     ctx.strokeStyle = 'rgba(255,40,40,.35)'; ctx.lineWidth = e.r * 2; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(e.chargeA) * 400, e.y + Math.sin(e.chargeA) * 400); ctx.stroke(); ctx.lineWidth = 1;
@@ -174,10 +173,11 @@ function drawHUD(left, top) {
   // vinheta de dano
   if (p.hp / mh < 0.35 || p.hurt > 0) {
     const a = p.hurt > 0 ? 0.45 : (0.35 - p.hp / mh) * 1.4 * (0.7 + Math.sin(G.time * 5) * 0.3);
-    const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.3, VW / 2, VH / 2, Math.max(VW, VH) * 0.7); g.addColorStop(0, 'rgba(150,0,0,0)'); g.addColorStop(1, `rgba(150,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    if (Q.vignette) { ctx.globalAlpha = clamp(a, 0, 1); ctx.drawImage(Q.vignette, 0, 0, VW, VH); ctx.globalAlpha = 1; }
   }
-  const x0 = 16, y0 = 16; const narrow = VW < 760;
-  const mmW = Math.min(170, VW * 0.22); const HW = Math.min(236, VW - mmW - 60);
+  const SA = UI.safe || { t: 0, l: 0, r: 0, b: 0 }; const touch = Input.touchMode;
+  const x0 = 16 + SA.l, y0 = 16 + SA.t; const narrow = VW < 760 || touch;
+  const mmW = touch ? Math.min(170, VW * 0.26, VH * 0.3) : Math.min(170, VW * 0.22); const HW = Math.min(236, VW - mmW - 60);
   ctx.fillStyle = 'rgba(8,9,13,.6)'; rr(ctx, x0 - 8, y0 - 8, HW + 16, 76, 8); ctx.fill();
   txt('JOAQUIM', x0, y0 + 8, '#f1b93a', 12, 'left', true); txt('Nv ' + p.lvl, x0 + HW, y0 + 8, '#9fd0ff', 12, 'right', true);
   bar(x0, y0 + 14, HW, 14, p.hp / mh, p.poison > 0 ? '#6fbf3a' : '#d0303b'); txt(`❤ ${Math.ceil(p.hp)} / ${mh}`, x0 + 6, y0 + 25, '#fff', 11, 'left', true);
@@ -192,11 +192,16 @@ function drawHUD(left, top) {
   ctx.font = '12px Rubik,sans-serif'; for (const ic of icons) { txt(ic, ix, y0 + 62, '#fff', 12); ix += ctx.measureText(ic).width + 12; }
   // objetivo
   const ch = CHAPTERS[G.chapter];
-  if (narrow) txt('◆ ' + G.objective, x0, y0 + 84, '#f1e3b0', 12, 'left', true);
+  if (narrow) { // objetivo cabe na largura disponível (sem cobrir os botões do canto)
+    const maxW = VW - x0 - (touch ? 120 : 20); let fs = 12, s2 = '◆ ' + G.objective;
+    ctx.font = `bold ${fs}px Rubik,sans-serif`; while (fs > 10 && ctx.measureText(s2).width > maxW) { fs--; ctx.font = `bold ${fs}px Rubik,sans-serif`; }
+    while (s2.length > 4 && ctx.measureText(s2).width > maxW) s2 = s2.slice(0, -2) + '…';
+    txt(s2, x0, y0 + 84, '#f1e3b0', fs, 'left', true);
+  }
   else { txt(ch.name, VW / 2, 24, '#9a9789', 12, 'center'); txt('◆ ' + G.objective, VW / 2, 42, '#f1e3b0', 14, 'center', true); }
   // minimapa
   if (G.mm) {
-    const lv = G.level; const mw = mmW, mhh = mw * lv.H / lv.W; const mx = VW - mw - 14, my = 14;
+    const lv = G.level; const mw = mmW, mhh = mw * lv.H / lv.W; const mx = VW - mw - 14 - SA.r, my = 14 + SA.t;
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(mx - 3, my - 3, mw + 6, mhh + 6); ctx.strokeStyle = '#3a3f50'; ctx.strokeRect(mx - 3, my - 3, mw + 6, mhh + 6);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(G.mm, mx, my, mw, mhh); ctx.imageSmoothingEnabled = true;
     const sc = mw / (lv.W * TILE);
@@ -218,10 +223,10 @@ function drawHUD(left, top) {
   }
   // arma
   const w = activeWeapon(), d = ITEMS[w.id]; const other = p.active === 0 ? p.eq.w2 : p.eq.w1;
-  const by = narrow ? 114 : VH - 70, bx = 16;
+  const by = narrow ? y0 + 104 : touch ? y0 + 86 : VH - 70, bx = x0;
   const thc = countItem('granada') + countItem('molotov'), heal = countItem('bandagem') + countItem('kit') + countItem('enlatado');
-  ctx.fillStyle = 'rgba(8,9,13,.55)'; rr(ctx, bx - 8, by - 8, 210, 60, 10); ctx.fill();
-  ctx.font = '26px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(d.icon, bx, by + 28);
+  ctx.fillStyle = 'rgba(8,9,13,.55)'; rr(ctx, bx - 8, by - 8, touch ? 170 : 210, touch ? 50 : 60, 10); ctx.fill();
+  drawEmoji(ctx, d.icon, bx + 15, by + 18, touch ? 22 : 26);
   txt(d.name, bx + 40, by + 10, RARITY[w.rar || 0].c, 12, 'left', true);
   if (d.kind === 'ranged') {
     txt(`${w.mag}`, bx + 40, by + 32, w.mag === 0 ? '#ff7272' : '#fff', 20, 'left', true);
@@ -229,14 +234,14 @@ function drawHUD(left, top) {
     txt(`/ ${countItem(d.ammo)}`, bx + 44 + mw2, by + 32, '#9a9789', 12);
     if (p.reloading > 0) bar(bx + 40, by + 40, 150, 3, 1 - p.reloading / p.reloadMax, '#f1b93a');
   } else txt('∞', bx + 40, by + 32, '#cfc9b8', 18, 'left', true);
-  txt(`${other ? ITEMS[other.id].icon : '✊'} ⇄   💣${thc}   🩹${heal}`, bx + 110, by + 32, '#cfc9b8', 12);
+  if (!touch) txt(`${other ? ITEMS[other.id].icon : '✊'} ⇄   💣${thc}   🩹${heal}`, bx + 110, by + 32, '#cfc9b8', 12);
   // notificações
-  let ny = narrow ? 222 : y0 + 92;
+  let ny = (narrow || touch) ? by + 66 : y0 + 92;
   for (const n of notifyList) { ctx.globalAlpha = clamp(n.t, 0, 1); txt(n.text, x0, ny, n.color, 13, 'left', true); ny += 18; }
   ctx.globalAlpha = 1;
   // chefe
   if (G.boss && !G.boss.dormant) {
-    const b = G.boss; const bw = Math.min(560, VW * 0.7); const bx2 = (VW - bw) / 2, by2 = narrow ? VH - 250 : VH - 46;
+    const b = G.boss; const land = touch && VW > VH; const bw = land ? Math.min(420, VW - 440) : Math.min(560, VW * 0.7); const bx2 = (VW - bw) / 2, by2 = land ? VH - 34 - SA.b : narrow ? VH - 270 - SA.b : VH - 46;
     txt('ZUMBI SUPREMO' + (b.phase > 1 ? (b.phase === 3 ? ' — FÚRIA' : ' — FURIOSO') : ''), VW / 2, by2 - 8, '#ff6a9a', 15, 'center', true);
     bar(bx2, by2, bw, 14, b.hp / b.maxHp, b.stunned > 0 ? '#ffd23a' : '#b0206a');
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; for (const k of [0.3, 0.62]) { ctx.beginPath(); ctx.moveTo(bx2 + bw * k, by2); ctx.lineTo(bx2 + bw * k, by2 + 14); ctx.stroke(); }
@@ -244,7 +249,15 @@ function drawHUD(left, top) {
   if (!Input.touchMode) txt('Clique atacar · Espaço rolar · E interagir · Q trocar · I mochila', VW - 14, VH - 14, 'rgba(200,200,200,.4)', 11, 'right');
   if (Input.touchMode) {
     const show = G.state === 'play' && !!nearestInteract(); if (show !== UI._eShow) { UI._eShow = show; $('btnE').classList.toggle('show', show); }
-    const ic = d.kind === 'ranged' ? '🎯' : '⚔'; if (ic !== UI._atkIc) { UI._atkIc = ic; $('btnAtk').textContent = ic; }
+    const ic = d.kind === 'ranged' ? '🎯' : '⚔';
+    const badge = d.kind === 'ranged' ? (p.reloading > 0 ? '⟳' : String(w.mag)) : '';
+    const key = ic + badge + '|' + thc + '|' + heal + '|' + (other ? other.id : '');
+    if (key !== UI._hudKey) {
+      UI._hudKey = key; $('atkIc').textContent = ic; $('atkAmmo').textContent = badge; $('atkAmmo').style.display = badge ? '' : 'none';
+      $('thrN').textContent = thc; $('bThrow').classList.toggle('off', !thc);
+      $('healN').textContent = heal; $('bHeal').classList.toggle('off', !heal);
+      $('swapIc').textContent = other ? ITEMS[other.id].icon : '✊';
+    }
   }
   // mira
   if (!Input.touchMode && G.state === 'play') {

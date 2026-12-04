@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Joaquim: O Último Amanhecer</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -110,17 +110,55 @@ table.ctrl td{padding:5px 10px;vertical-align:top}
 #ending canvas{width:min(720px,94vw);height:auto;border-radius:10px;border:1px solid #333}
 #ending h1{font-family:Creepster,Rubik;font-weight:400;color:var(--gold);font-size:clamp(40px,7vw,76px);margin:14px 0 0}
 /* Touch */
-#touch{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
+#touch{position:fixed;inset:0;z-index:5;display:none;pointer-events:none;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 #touch.on{display:block}
-.tbtn{position:absolute;pointer-events:auto;width:54px;height:54px;border-radius:50%;background:rgba(30,32,42,.55);border:2px solid rgba(255,255,255,.22);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
-.tbtn.atk{width:88px;height:88px;font-size:34px;background:rgba(179,18,29,.45);border-color:rgba(255,120,120,.5)}
-.tbtn.atk.on{background:rgba(224,48,59,.7);transform:scale(.94)}
-.tbtn.mini{width:42px;height:42px;font-size:17px;background:rgba(30,32,42,.4)}
-.tbtn.ctx{display:none;background:rgba(241,185,58,.35);border-color:rgba(241,185,58,.7)}
-.tbtn.ctx.show{display:flex}
-.tbtn:active{transform:scale(.92)}
-.stick{position:absolute;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);pointer-events:auto}
-.stick .knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.25)}
+#joyZone{position:absolute;left:0;top:28%;bottom:0;width:48%;pointer-events:auto}
+.tbtn{position:absolute;pointer-events:auto;width:56px;height:56px;border-radius:50%;background:rgba(22,24,32,.5);border:2px solid rgba(255,255,255,.2);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .06s}
+.tbtn:active,.tbtn.on{transform:scale(.9)}
+.tbtn.off{opacity:.35}
+.tbtn .badge{position:absolute;right:-4px;bottom:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#0b0c10;border:1px solid rgba(255,255,255,.3);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tbtn.atk{width:96px;height:96px;font-size:38px;background:rgba(179,18,29,.42);border-color:rgba(255,120,120,.55);right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 22px)}
+.tbtn.atk.on{background:rgba(224,48,59,.7)}
+.tbtn.atk .badge{font-size:13px;height:24px;min-width:26px;border-radius:12px;right:0;bottom:0}
+#bRoll{right:calc(var(--sr) + 126px);bottom:calc(var(--sb) + 18px)}
+#bThrow{right:calc(var(--sr) + 120px);bottom:calc(var(--sb) + 92px)}
+#bSwap{right:calc(var(--sr) + 26px);bottom:calc(var(--sb) + 132px)}
+#bHeal{right:calc(var(--sr) + 92px);bottom:calc(var(--sb) + 160px)}
+#btnE{display:none;width:64px;height:64px;font-size:28px;background:rgba(241,185,58,.4);border-color:rgba(241,185,58,.8);right:calc(var(--sr) + 166px);bottom:calc(var(--sb) + 150px);animation:pop .9s ease-in-out infinite}
+#btnE.show{display:flex}
+@keyframes pop{50%{transform:scale(1.08)}}
+.tbtn.mini{width:44px;height:44px;font-size:18px;background:rgba(22,24,32,.45)}
+.stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);pointer-events:none;opacity:.45;transition:opacity .15s}
+.stick.active{opacity:1;transition:none}
+.stick .knob{position:absolute;left:40px;top:40px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.28)}
+#safeProbe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html,body{-webkit-touch-callout:none;overscroll-behavior:none}
+@media (pointer:coarse){
+  button.btn{padding:14px 18px;font-size:18px}
+  .slot{min-height:56px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+}
+@media (max-width:900px){
+  .details{position:sticky;bottom:-22px;z-index:2;box-shadow:0 -10px 30px rgba(0,0,0,.7);min-height:0;max-height:46vh;overflow:auto}
+  .details .acts{flex-direction:row;flex-wrap:wrap}
+  .details.empty{display:none}
+  .details .acts .btn{flex:1 1 45%}
+  #inventory .panel,#loot .panel{padding:14px;max-height:94vh}
+  .panel h2{font-size:30px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  h1.title{font-size:56px}.subtitle{margin:6px 0 14px}
+  .menu{gap:6px}.menu button.btn{padding:9px 16px;font-size:16px}
+  #start .menu{display:grid;grid-template-columns:1fr 1fr;min-width:min(560px,90vw)}
+  .inv-wrap{grid-template-columns:150px minmax(0,1fr) 230px;gap:10px}
+  .preview{height:110px}
+  .eqgrid{grid-template-columns:1fr}
+  .eqslot{min-height:0;padding:4px 6px}
+  .details{position:static;max-height:72vh;box-shadow:none}
+  .details.empty{display:block}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+  #inventory .panel h2{font-size:24px;margin-bottom:6px}
+}
 #menuBg{position:fixed;inset:0;z-index:0}
 .version{position:fixed;bottom:8px;right:12px;color:#555;font-size:12px;z-index:11}
 input[type=range]{width:180px;accent-color:var(--blood2)}
@@ -130,16 +168,18 @@ input[type=range]{width:180px;accent-color:var(--blood2)}
 <canvas id="game"></canvas>
 
 <div id="touch">
-  <div class="stick" id="stickL" style="left:20px"><div class="knob"></div></div>
-  <div class="tbtn atk" id="btnAtk" style="right:22px;bottom:30px">⚔</div>
-  <div class="tbtn" data-k="Space" style="right:130px;bottom:26px" title="Rolar">⤳</div>
-  <div class="tbtn" data-k="KeyQ" style="right:30px;bottom:136px" title="Trocar arma">⇄</div>
-  <div class="tbtn" data-k="KeyG" style="right:118px;bottom:100px" title="Arremessar">💣</div>
-  <div class="tbtn ctx" id="btnE" data-k="KeyE" style="right:76px;bottom:200px">✋</div>
-  <div class="tbtn mini" data-k="KeyH" style="left:30px;bottom:170px">🩹</div>
-  <div class="tbtn mini" data-k="KeyI" style="right:14px;top:132px">🎒</div>
-  <div class="tbtn mini" data-k="Escape" style="right:62px;top:132px">⏸</div>
+  <div id="joyZone"></div>
+  <div class="stick" id="stickL"><div class="knob"></div></div>
+  <div class="tbtn atk" id="btnAtk"><span id="atkIc">⚔</span><span class="badge" id="atkAmmo" style="display:none"></span></div>
+  <div class="tbtn" id="bRoll" data-k="Space">⤳</div>
+  <div class="tbtn" id="bThrow" data-k="KeyG">💣<span class="badge" id="thrN">0</span></div>
+  <div class="tbtn" id="bSwap" data-k="KeyQ"><span id="swapIc">✊</span><span class="badge">⇄</span></div>
+  <div class="tbtn" id="bHeal" data-k="KeyH">🩹<span class="badge" id="healN">0</span></div>
+  <div class="tbtn" id="btnE" data-k="KeyE">✋</div>
+  <div class="tbtn mini" id="bInv" data-k="KeyI">🎒</div>
+  <div class="tbtn mini" id="bPause" data-k="Escape">⏸</div>
 </div>
+<div id="safeProbe"></div>
 
 <!-- Tela de início -->
 <div id="start" class="screen">

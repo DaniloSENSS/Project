@@ -37,22 +37,31 @@ window.addEventListener('blur', () => { Input.clear(); if (G.state === 'play') U
 
 // ===== Toque =====
 function setupTouch() {
-  const tc = $('touch');
-  const stick = (el, onMove, onEnd) => {
-    let id = null; const knob = el.querySelector('.knob');
-    const upd = (t) => { const r = el.getBoundingClientRect(); let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2); const l = Math.hypot(dx, dy), m = 50; if (l > m) { dx = dx / l * m; dy = dy / l * m; } knob.style.transform = `translate(${dx}px,${dy}px)`; onMove(dx / m, dy / m); };
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); Sfx.init(); const t = e.changedTouches[0]; id = t.identifier; upd(t); }, { passive: false });
-    el.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === id) upd(t); }, { passive: false });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = ''; onEnd(); } };
-    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-  };
-  stick($('stickL'), (x, y) => { Input.touch.mx = Math.abs(x) > 0.15 ? x : 0; Input.touch.my = Math.abs(y) > 0.15 ? y : 0; }, () => { Input.touch.mx = Input.touch.my = 0; });
+  const tc = $('touch'), zone = $('joyZone'), st = $('stickL'), knob = st.querySelector('.knob');
+  // analógico flutuante: aparece onde o polegar encostar na metade esquerda
+  let id = null, ox = 0, oy = 0;
+  const home = () => { const SA = UI.safe || { l: 0, b: 0 }; st.style.left = (SA.l + 90) + 'px'; st.style.top = (VH - SA.b - 96) + 'px'; };
+  const move = (t) => { let dx = t.clientX - ox, dy = t.clientY - oy; const l = Math.hypot(dx, dy), m = 52;
+    if (l > m) { dx = dx / l * m; dy = dy / l * m; } knob.style.transform = `translate(${dx}px,${dy}px)`;
+    const nx = dx / m, ny = dy / m; const k = Math.hypot(nx, ny) < 0.18 ? 0 : 1; Input.touch.mx = nx * k; Input.touch.my = ny * k; };
+  zone.addEventListener('touchstart', (e) => { e.preventDefault(); Sfx.init(); if (id !== null) return; const t = e.changedTouches[0]; id = t.identifier; ox = t.clientX; oy = t.clientY;
+    st.style.left = ox + 'px'; st.style.top = oy + 'px'; st.classList.add('active'); move(t); }, { passive: false });
+  zone.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === id) move(t); }, { passive: false });
+  const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = ''; st.classList.remove('active'); Input.touch.mx = Input.touch.my = 0; home(); } };
+  zone.addEventListener('touchend', end); zone.addEventListener('touchcancel', end);
+  window.joyHome = home;
   const atk = $('btnAtk');
   atk.addEventListener('touchstart', (e) => { e.preventDefault(); Sfx.init(); Input.touch.fire = true; Input.touch.firePressed = true; atk.classList.add('on'); }, { passive: false });
   const atkEnd = (e) => { e.preventDefault(); Input.touch.fire = false; atk.classList.remove('on'); };
   atk.addEventListener('touchend', atkEnd); atk.addEventListener('touchcancel', atkEnd);
-  tc.querySelectorAll('.tbtn').forEach(b => b.addEventListener('touchstart', (e) => { e.preventDefault(); handleKey(b.dataset.k, false); setTimeout(() => { Input.keys[b.dataset.k] = false; }, 80); }, { passive: false }));
+  tc.querySelectorAll('.tbtn[data-k]').forEach(b => {
+    b.addEventListener('touchstart', (e) => { e.preventDefault(); b.classList.add('on'); buzz(8); handleKey(b.dataset.k, false); setTimeout(() => { Input.keys[b.dataset.k] = false; }, 80); }, { passive: false });
+    b.addEventListener('touchend', () => b.classList.remove('on')); b.addEventListener('touchcancel', () => b.classList.remove('on'));
+  });
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('contextmenu', (e) => { if (Input.touchMode) e.preventDefault(); });
 }
+Input.touchMode = IS_TOUCH;
 window.addEventListener('touchstart', function first() { Input.touchMode = true; window.removeEventListener('touchstart', first); UI.updateTouch(); }, { passive: true });
 setupTouch();
 
@@ -73,6 +82,7 @@ function saveGame(slot) {
 function readSave(slot) { try { const s = localStorage.getItem(SAVE_KEY + slot); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function latestSave() { let best = null, bs = null; for (const s of SLOTS) { const d = readSave(s); if (d && (!best || d.date > best.date)) { best = d; bs = s; } } return best ? { slot: bs, data: best } : null; }
 function loadGame(slot) {
+  UI.fullscreen();
   const d = readSave(slot); if (!d) return UI.toast('Espaço vazio.');
   G.player = newPlayer(); Object.assign(G.player, d.player);
   G.chapter = d.chapter; G.seed = d.seed; G.opened = d.opened || {}; G.hasKey = !!d.hasKey; G.kills = d.kills || 0; G.playtime = d.playtime || 0; G.ngPlus = d.ngPlus || 0;
@@ -86,7 +96,22 @@ const UI = {
   sel: null, invTab: 'joaquim', scene: null, prevState: null,
   show(id) { $(id).classList.add('on'); }, hide(id) { $(id).classList.remove('on'); },
   hideAll() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); },
-  updateTouch() { $('touch').classList.toggle('on', Input.touchMode && G.state === 'play'); },
+  updateTouch() { $('touch').classList.toggle('on', Input.touchMode && G.state === 'play'); if (Input.touchMode) this.layoutTouch(); },
+  layoutTouch() {
+    const cs = getComputedStyle($('safeProbe'));
+    this.safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    // botões de mochila/pausa logo abaixo do minimapa
+    const lv = G.level; const mw = Math.min(170, VW * 0.26, VH * 0.3); const mh = lv ? mw * lv.H / lv.W : mw * 0.75;
+    const short = VH < 520; // paisagem: botões ao lado do minimapa; retrato: embaixo dele
+    const top = short ? 14 + this.safe.t : 14 + this.safe.t + mh + 12, r0 = short ? mw + 30 : 14;
+    $('bInv').style.top = top + 'px'; $('bInv').style.right = (r0 + this.safe.r) + 'px';
+    $('bPause').style.top = top + 'px'; $('bPause').style.right = (r0 + 52 + this.safe.r) + 'px';
+    if (window.joyHome) window.joyHome();
+  },
+  fullscreen() {
+    if (!Input.touchMode) return; const d = document.documentElement;
+    try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); } catch (e) { }
+  },
   setState(s) { G.state = s; Input.clear(); this.updateTouch(); canvas.style.cursor = s === 'play' && !Input.touchMode ? 'none' : 'default'; },
   toast(msg) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(this._tt); this._tt = setTimeout(() => t.style.opacity = 0, 2600); },
 
@@ -99,7 +124,7 @@ const UI = {
     $('bLoad').disabled = !ls;
   },
   newGame() {
-    Sfx.init(); Sfx.startMusic();
+    Sfx.init(); Sfx.startMusic(); this.fullscreen();
     G.player = newPlayer(); G.chapter = 0; G.seed = (Math.random() * 1e9) | 0; G.opened = {}; G.hasKey = false; G.kills = 0; G.playtime = 0; G.ngPlus = 0; G.readNotes = [];
     G.marina = { head: null, body: makeItem('regata', { color: '#c0392b' }), legs: makeItem('jeans', { color: '#2b2b33' }), back: null };
     this.hideAll(); this.playScene('intro', () => this.startChapter(0));
@@ -182,7 +207,12 @@ const UI = {
       <tr><td><kbd>G</kbd></td><td>Arremessar granada/molotov no inimigo</td></tr>
       <tr><td><kbd>H</kbd></td><td>Cura rápida</td></tr>
       <tr><td><kbd>I</kbd> · <kbd>Esc</kbd></td><td>Inventário · Pausa</td></tr>
-      <tr><td>Celular</td><td>Analógico move · ⚔ ataca com mira automática · ✋ aparece quando há algo para pegar</td></tr>
+      <tr><td colspan="2" style="padding-top:12px"><b>No celular</b></td></tr>
+      <tr><td>Polegar esquerdo</td><td>Encoste em qualquer lugar da metade esquerda: o analógico aparece ali</td></tr>
+      <tr><td>⚔ / 🎯</td><td>Segure para atacar — a mira trava sozinha no inimigo mais próximo</td></tr>
+      <tr><td>⤳ · 💣 · ⇄ · 🩹</td><td>Rolar · Arremessar · Trocar arma · Curar</td></tr>
+      <tr><td>✋</td><td>Aparece quando há algo para revirar. Itens no chão são pegos ao passar por cima</td></tr>
+      <tr><td>Mochila</td><td>Toque num item para ver, toque de novo para usar/vestir</td></tr>
       <tr><td colspan="2" class="muted" style="font-size:13px">A recarga é automática.</td></tr>
       </table><div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`, back);
   },
@@ -191,11 +221,16 @@ const UI = {
       <div class="row" style="margin:10px 0"><span style="width:160px">Volume</span><input type="range" id="optVol" min="0" max="1" step="0.05" value="${SETTINGS.vol}"></div>
       <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optShake" ${SETTINGS.shake ? 'checked' : ''}> Tremor de tela</label></div>
       <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optDmg" ${SETTINGS.dmgNums ? 'checked' : ''}> Números de dano</label></div>
+      <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optVibe" ${SETTINGS.vibe ? 'checked' : ''}> Vibração (Android)</label></div>
+      <div class="row" style="margin:10px 0"><label><input type="checkbox" id="optEco" ${SETTINGS.eco ? 'checked' : ''}> Economia de bateria (30 FPS)</label></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">A qualidade gráfica se ajusta sozinha ao seu celular. Resolução atual: ${Math.round(Q.scale * 100)}%</p>
       <div class="row" style="margin-top:14px"><button class="btn sm" data-ui="closeModal">Voltar</button></div>`, back);
     const saveS = () => { try { localStorage.setItem('joaquim_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
     $('optVol').oninput = (e) => { SETTINGS.vol = +e.target.value; Sfx.setVol(SETTINGS.vol); saveS(); };
     $('optShake').onchange = (e) => { SETTINGS.shake = e.target.checked; saveS(); };
     $('optDmg').onchange = (e) => { SETTINGS.dmgNums = e.target.checked; saveS(); };
+    $('optVibe').onchange = (e) => { SETTINGS.vibe = e.target.checked; saveS(); buzz(30); };
+    $('optEco').onchange = (e) => { SETTINGS.eco = e.target.checked; saveS(); };
   },
   showCredits() {
     this.modal(`<h2>Créditos</h2><p><b>Joaquim: O Último Amanhecer</b></p>
@@ -256,7 +291,7 @@ const UI = {
        <div style="margin-top:8px;font-size:12px" class="muted">❤ ${Math.ceil(p.hp)}/${maxHp(p)} · 🛡 ${st.armor} · 👟 ${st.speed >= 0 ? '+' : ''}${st.speed}% · 🎯 ${st.crit}% crít.${st.poisonImmune ? ' · ☠ imune' : ''}${st.fireImmune ? ' · 🔥 imune' : ''}${st.heal ? ' · cura +' + st.heal + '%' : ''}</div>
        <div style="font-size:12px" class="muted">Nível ${p.lvl} · XP ${p.xp}/${xpNeed(p.lvl)}</div>`;
     $('invPanel').innerHTML = `
-      <button class="btn sm close-x" data-ui="closeInventory">Fechar (I)</button>
+      <button class="btn sm close-x" data-ui="closeInventory">${Input.touchMode ? "✕" : "Fechar (I)"}</button>
       <h2>Inventário</h2>
       <div class="inv-wrap">
         <div>
@@ -265,13 +300,13 @@ const UI = {
           <div class="eqgrid">${eqHtml}</div>
           ${attrHtml}
         </div>
-        <div><div class="muted" style="margin-bottom:6px;font-size:13px">Mochila ${used}/${cap} · clique para ver, duplo clique para usar/equipar</div><div class="grid">${slots}</div></div>
+        <div><div class="muted" style="margin-bottom:6px;font-size:13px">Mochila ${used}/${cap} · ${Input.touchMode ? 'toque para ver, toque de novo para usar' : 'clique para ver, duplo clique para usar/equipar'}</div><div class="grid">${slots}</div></div>
         <div class="details" id="invDetails"></div>
       </div>`;
     const P = $('invPanel');
     P.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { this.invTab = t.dataset.tab; this.sel = null; this.renderInventory(); });
     P.querySelectorAll('[data-i]').forEach(s => {
-      s.onclick = () => { const i = +s.dataset.i; if (!p.inv[i]) return; this.sel = { where: 'inv', idx: i }; Sfx.play('click'); this.renderInventory(); };
+      s.onclick = () => { const i = +s.dataset.i; if (!p.inv[i]) return; if (Input.touchMode && this.sel && this.sel.where === 'inv' && this.sel.idx === i) return this.defaultAction(p.inv[i]); this.sel = { where: 'inv', idx: i }; Sfx.play('click'); this.renderInventory(); };
       s.ondblclick = () => { const it = p.inv[+s.dataset.i]; if (!it) return; this.defaultAction(it); };
     });
     P.querySelectorAll('[data-eq]').forEach(s => s.onclick = () => { this.sel = { where: 'eq', slot: s.dataset.eq, target: this.invTab }; this.renderInventory(); });
@@ -288,6 +323,7 @@ const UI = {
   },
   renderDetails() {
     const el = $('invDetails'); const it = this.selItem();
+    el.classList.toggle('empty', !it);
     if (!it) { el.innerHTML = '<p class="muted">Selecione um item para ver detalhes.</p><p class="muted" style="font-size:12px">Raridades: <span class="t0">Comum</span> · <span class="t1">Incomum</span> · <span class="t2">Raro</span> · <span class="t3">Épico</span> · <span class="t4">Lendário</span></p>'; return; }
     const d = ITEMS[it.id]; const p = G.player; const s = this.sel;
     let html = `<h3 class="t${it.rar || 0}">${d.icon} ${d.name}</h3><div class="muted" style="font-size:12px;margin-bottom:8px">${['weapon', 'clothing'].includes(d.type) ? RARITY[it.rar || 0].n + ' · ' : ''}${{ weapon: 'Arma', ammo: 'Munição', consumable: 'Consumível', throwable: 'Arremessável', clothing: 'Roupa · ' + SLOT_NAMES[d.slot], note: 'Documento' }[d.type]}</div>`;
@@ -301,6 +337,7 @@ const UI = {
       if (d.type === 'throwable') html += `<button class="btn sm" data-act="use">Selecionar para arremesso</button>`;
       html += `<button class="btn sm" data-act="drop">Descartar</button>`;
     } else html += `<button class="btn sm" data-act="unequip">Remover</button>`;
+    if (Input.touchMode) html += `<button class="btn sm" data-act="close">✕ Fechar</button>`;
     html += '</div>';
     el.innerHTML = html;
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
@@ -311,6 +348,7 @@ const UI = {
       if (a === 'wearM') { equipItem(it, 'marina'); }
       if (a === 'drop') { p.inv[s.idx] = null; dropItem(it, p.x, p.y); Sfx.play('click'); }
       if (a === 'unequip') { unequip(s.slot, s.target); }
+      if (a === 'close') { /* só fecha o painel */ }
       this.sel = null; this.renderInventory();
     });
   },
@@ -435,7 +473,9 @@ $('eNG').onclick = () => {
   G.ngPlus++; G.chapter = 0; G.seed = (Math.random() * 1e9) | 0; G.opened = {}; G.hasKey = false; G.player.hp = maxHp(G.player);
   UI.toast('Novo Jogo+ ' + G.ngPlus + ': os zumbis estão mais fortes... e o loot, melhor!'); UI.startChapter(0);
 };
-$('dbox').onclick = () => UI.advance();
+$('dialogue').addEventListener('click', () => UI.advance());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Input.clear(); if (G.state === 'play') UI.openPause(); } });
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 document.addEventListener('click', (e) => {
   if (e.target.tagName === 'BUTTON') Sfx.play('click');
   const el = e.target.closest('[data-ui]'); if (el && typeof UI[el.dataset.ui] === 'function') UI[el.dataset.ui]();
@@ -448,9 +488,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // ===== Laço principal =====
 let lastT = performance.now();
 function loop(now) {
+  if ((SETTINGS.eco || G.state !== 'play') && now - lastT < 31) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   try {
-    if (G.state === 'play') update(dt);
+    if (G.state === 'play') { update(dt); perfTick(dt); }
     if (G.state === 'dead') { for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; } G.cam.shake = Math.max(0, G.cam.shake - dt * 30); }
     if (G.state === 'menu' || !G.level) renderMenuBg(dt); else render();
     if (G.state === 'inventory') UI.drawPreview();

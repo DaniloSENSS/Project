@@ -109,3 +109,23 @@ const Sfx = {
     });
   },
 };
+
+// ===== Sprites de brilho pré-desenhados (muito mais leve que criar gradientes a cada quadro) =====
+const GLOW = {};
+function glowSprite(rgb) {
+  if (GLOW[rgb]) return GLOW[rgb];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.55, `rgba(${rgb},.45)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return (GLOW[rgb] = c);
+}
+function drawGlow(c, x, y, r, rgb, a = 1) { if (a <= 0 || r <= 0) return; const o = c.globalAlpha; c.globalAlpha = o * Math.min(1, a); c.drawImage(glowSprite(rgb), x - r, y - r, r * 2, r * 2); c.globalAlpha = o; }
+function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; }
+function buzz(p) { try { if (typeof SETTINGS !== 'undefined' && SETTINGS.vibe && Input.touchMode && navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
+const EMOJI = {};
+function emojiSprite(ch, size) {
+  const k = ch + size; if (EMOJI[k]) return EMOJI[k];
+  const c = document.createElement('canvas'); const S = Math.ceil(size * 1.4) * 2; c.width = c.height = S; const x = c.getContext('2d');
+  x.font = `${size * 2}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, S / 2, S / 2 + size * 0.1);
+  return (EMOJI[k] = c);
+}
+function drawEmoji(c, ch, x, y, size) { const s = emojiSprite(ch, size); const w = s.width / 2; c.drawImage(s, x - w / 2, y - w / 2, w, w); }

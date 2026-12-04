@@ -149,9 +149,8 @@ function drawHead(ctx, L, o) {
   if (L.zombie) { ctx.fillStyle = 'rgba(40,60,30,.35)'; ctx.beginPath(); ctx.arc(-2, hy + 2, 3, 0, TAU); ctx.fill(); }
   // rosto
   const eye = L.eye || (L.zombie ? '#ff3b2f' : '#1a1a1a');
-  if (L.zombie) { ctx.shadowColor = eye; ctx.shadowBlur = 4; }
+  if (L.zombie) { const o = ctx.globalAlpha; ctx.globalAlpha = o * 0.35; circle(ctx, 2, hy + 0.3, 2.6, eye); circle(ctx, 5.2, hy + 0.3, 2.6, eye); ctx.globalAlpha = o; }
   circle(ctx, 2, hy + 0.3, 1.25, eye); circle(ctx, 5.2, hy + 0.3, 1.25, eye);
-  ctx.shadowBlur = 0;
   if (L.zombie) { ctx.fillStyle = '#2a0a0a'; ctx.fillRect(2.2, hy + 2.5, 3.6, 2); ctx.fillStyle = '#ddd'; ctx.fillRect(2.6, hy + 2.5, 0.8, 0.8); ctx.fillRect(4.4, hy + 2.5, 0.8, 0.8); }
   else { ctx.strokeStyle = 'rgba(60,20,20,.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(2.5, hy + 3); ctx.lineTo(5, hy + 3); ctx.stroke(); }
   if (L.female) { ctx.fillStyle = 'rgba(200,60,60,.45)'; circle(ctx, 5, hy + 1.4, 1.1, 'rgba(220,90,90,.5)'); }
@@ -260,12 +259,9 @@ function drawContainer(ctx, c, t) {
 function drawGroundItem(ctx, gi, t) {
   const it = gi.item; const d = ITEMS[it.id]; const rc = RARITY[it.rar || 0].c;
   const bob = Math.sin(t * 4 + gi.x) * 2;
-  const g = ctx.createRadialGradient(gi.x, gi.y, 2, gi.x, gi.y, 18);
-  g.addColorStop(0, rc + 'aa'); g.addColorStop(1, rc + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gi.x, gi.y, 18, 0, TAU); ctx.fill();
+  drawGlow(ctx, gi.x, gi.y, 20, hexRgb(rc), 0.7);
   if (it.rar >= 3) { ctx.strokeStyle = rc; ctx.globalAlpha = 0.4 + Math.sin(t * 6) * 0.3; ctx.beginPath(); ctx.moveTo(gi.x, gi.y); ctx.lineTo(gi.x, gi.y - 60); ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1; }
-  ctx.font = '18px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(gi.key ? '🗝️' : d.icon, gi.x, gi.y - 4 + bob);
-  ctx.textBaseline = 'alphabetic';
+  drawEmoji(ctx, gi.key ? '🗝️' : d.icon, gi.x, gi.y - 4 + bob, 18);
 }
 
 // Retrato para diálogos
