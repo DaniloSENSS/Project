@@ -61,8 +61,7 @@ const Splash = {
       // Joaquim chega e ergue o taco
       const jx = VW * lerp(-0.1, 0.5, clamp((t - 1.8) / 2.4, 0, 1)), walking = t > 1.8 && t < 4.2;
       const aim = t > 4.7 ? -0.9 : 0;
-      drawGlow(c, jx, gy - 30 * S, 90 * S, '255,200,140', 0.18);
-      drawHuman(c, jx, gy + 6 * S, this.jLook, { scale: 3.4 * S, dir: 1, walk: t * 11, moving: walking, t, weapon: 'bat', aim });
+      drawHuman(c, jx, gy + 6 * S, this.jLook, { scale: 3.4 * S, dir: 1, walk: t * 11, moving: walking, t, weapon: 'none', aim });
       // mãos saindo do chão
       for (const h of this.hands) {
         const k = clamp((t - h.at) / 0.35, 0, 1); if (!k) continue;

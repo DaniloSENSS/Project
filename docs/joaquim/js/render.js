@@ -72,8 +72,8 @@ function render() {
   const hole = (x, y, r, a = 1) => { const [lx, ly] = toL(x, y); const rr2 = r * ZOOM * s2; if (lx + rr2 < 0 || ly + rr2 < 0 || lx - rr2 > LW || ly - rr2 > LH) return; drawGlow(L, lx, ly, rr2, '0,0,0', a); };
   hole(p.x, p.y - 10, 210, 0.95);
   { // lanterna
-    const [lx, ly] = toL(p.x, p.y - 16); const R = 420 * ZOOM * s2;
-    L.save(); L.beginPath(); L.moveTo(lx, ly); L.arc(lx, ly, R, p.aim - 0.42, p.aim + 0.42); L.closePath(); L.clip();
+    const [lx, ly] = toL(p.x, p.y - 16); const R = 270 * ZOOM * s2;
+    L.save(); L.beginPath(); L.moveTo(lx, ly); L.arc(lx, ly, R, p.aim - 0.3, p.aim + 0.3); L.closePath(); L.clip();
     drawGlow(L, lx, ly, R * 1.15, '0,0,0', 1); L.restore();
   }
   for (const l of G.lights) hole(l.x, l.y, l.r * (l.life / l.max * 0.5 + 0.5), 1);
