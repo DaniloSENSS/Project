@@ -127,6 +127,13 @@ table.ctrl td{padding:5px 10px;vertical-align:top}
 #bHeal{right:calc(var(--sr) + 92px);bottom:calc(var(--sb) + 160px)}
 #btnE{display:none;width:64px;height:64px;font-size:28px;background:rgba(241,185,58,.4);border-color:rgba(241,185,58,.8);right:calc(var(--sr) + 166px);bottom:calc(var(--sb) + 150px);animation:pop .9s ease-in-out infinite}
 #btnE.show{display:flex}
+#start.enter h1.title{animation:titleIn .7s cubic-bezier(.2,1.6,.4,1) both}
+#start.enter .subtitle{animation:fadeUp .6s .35s both}
+#start.enter .menu .btn{animation:fadeUp .45s both}
+#start.enter .menu .btn:nth-child(1){animation-delay:.5s}#start.enter .menu .btn:nth-child(2){animation-delay:.58s}#start.enter .menu .btn:nth-child(3){animation-delay:.66s}
+#start.enter .menu .btn:nth-child(4){animation-delay:.74s}#start.enter .menu .btn:nth-child(5){animation-delay:.82s}#start.enter .menu .btn:nth-child(6){animation-delay:.9s}
+@keyframes titleIn{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes pop{50%{transform:scale(1.08)}}
 .tbtn.mini{width:44px;height:44px;font-size:18px;background:rgba(22,24,32,.45)}
 .stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);pointer-events:none;opacity:.45;transition:opacity .15s}
@@ -268,6 +275,7 @@ input[type=range]{width:180px;accent-color:var(--blood2)}
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/cutscene.js"></script>
+<script src="js/splash.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

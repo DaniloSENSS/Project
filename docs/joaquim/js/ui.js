@@ -12,6 +12,7 @@ const Input = {
 function handleKey(code, repeat) {
   Sfx.init();
   const st = G.state;
+  if (st === 'splash') return Splash.skip();
   if (st === 'play') {
     if (code === 'Escape' || code === 'KeyP') return UI.openPause();
     if (code === 'KeyI' || code === 'Tab') return UI.openInventory();
@@ -502,7 +503,8 @@ function loop(now) {
   try {
     if (G.state === 'play') { update(dt); perfTick(dt); }
     if (G.state === 'dead') { for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; } G.cam.shake = Math.max(0, G.cam.shake - dt * 30); }
-    if (G.state === 'cutscene' && CS.active) { CS.update(dt); CS.render(); }
+    if (G.state === 'splash') { Splash.update(dt); if (Splash.active) Splash.render(); }
+    else if (G.state === 'cutscene' && CS.active) { CS.update(dt); CS.render(); }
     else if (G.state === 'menu' || !G.level) renderMenuBg(dt); else render();
     if (G.state === 'inventory') UI.drawPreview();
     if (G.state === 'ending') UI.drawEnding();
@@ -511,5 +513,6 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 if (IS_TOUCH) document.querySelector('#dbox .next').textContent = 'Toque para continuar';
-UI.startScreen();
+window.addEventListener('pointerdown', () => { if (G.state === 'splash') { Sfx.init(); Splash.skip(); } });
+Splash.start(() => { UI.startScreen(); const st = $('start'); st.classList.add('enter'); setTimeout(() => st.classList.remove('enter'), 2200); });
 requestAnimationFrame(loop);
