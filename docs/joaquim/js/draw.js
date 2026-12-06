@@ -79,7 +79,7 @@ function sleeveColor(L) {
 function drawArm(ctx, side, L, sw, o) {
   const x = side * 8.6; const sc = sleeveColor(L);
   ctx.save(); ctx.translate(x, -25);
-  if (L.zombie || o.zombieArms) { ctx.rotate(-Math.PI / 2 + 0.15 * side + Math.sin((o.t || 0) * 6 + side) * 0.08); }
+  if ((L.zombie || o.zombieArms) && !o.armsDown) { ctx.rotate(-Math.PI / 2 + 0.15 * side + Math.sin((o.t || 0) * 6 + side) * 0.08); }
   else ctx.rotate(sw * 0.6);
   const len = L.bulk ? 13 : 11;
   ctx.fillStyle = sc || L.skin; rr(ctx, -1.7, 0, 3.4, len, 1.5); ctx.fill();
@@ -282,4 +282,23 @@ function drawPortrait(cv, who) {
     ctx.fillStyle = '#7f7'; ctx.fillRect(56, 40, 10, 6); circle(ctx, 61, 58, 5, '#555'); ctx.fillStyle = '#555'; ctx.fillRect(62, 14, 3, 20);
     for (let i = 0; i < 5; i++) { ctx.fillStyle = '#444'; ctx.fillRect(32, 42 + i * 5, 18, 2); }
   }
+}
+
+// Desenha o personagem inteiro numa camada e só depois aplica a transparência
+// (evita ver um braço "atravessando" o corpo quando alpha < 1).
+const _fadeCv = document.createElement('canvas'), _fadeCtx = _fadeCv.getContext('2d');
+function drawHumanFaded(c, x, y, L, o) {
+  const a = o.alpha == null ? 1 : o.alpha;
+  if (a <= 0) return;
+  if (a >= 0.99) return drawHuman(c, x, y, L, o);
+  const s = o.scale || 1, w = 120 * s, h = 100 * s, fy = h * 0.68;
+  const m = c.getTransform(); let k = Math.hypot(m.a, m.b) || 1;
+  k = Math.min(k, 2048 / w, 2048 / h);
+  const pw = Math.ceil(w * k), ph = Math.ceil(h * k);
+  if (_fadeCv.width < pw) _fadeCv.width = pw;
+  if (_fadeCv.height < ph) _fadeCv.height = ph;
+  _fadeCtx.setTransform(1, 0, 0, 1, 0, 0); _fadeCtx.clearRect(0, 0, pw, ph);
+  _fadeCtx.setTransform(k, 0, 0, k, 0, 0);
+  drawHuman(_fadeCtx, w / 2, fy, L, Object.assign({}, o, { alpha: 1 }));
+  c.save(); c.globalAlpha *= a; c.drawImage(_fadeCv, 0, 0, pw, ph, x - w / 2, y - fy, w, h); c.restore();
 }

@@ -47,7 +47,7 @@ const Splash = {
       // Supremo no céu
       if (t > 4.2) {
         const k = clamp((t - 4.2) / 1.2, 0, 1), sc = Math.min(7.5 * S, gy / 52);
-        drawHuman(c, VW * 0.5, gy + 6 * sc - k * 4 * sc, this.sLook, { scale: sc, dir: 1, t, zombieArms: true, alpha: 0.22 * k });
+        drawHumanFaded(c, VW * 0.5, gy + 6 * sc - k * 4 * sc, this.sLook, { scale: sc, dir: 1, t, armsDown: true, alpha: 0.22 * k });
         const ey = gy + 6 * sc - k * 4 * sc - 30 * sc, open = clamp((t - 4.5) / 0.25, 0, 1);
         for (const ex of [-4.2, 3.2]) { drawGlow(c, VW * 0.5 + ex * sc, ey, 60 * S, '255,30,40', 0.8 * open); c.fillStyle = `rgba(255,60,60,${open})`; c.fillRect(VW * 0.5 + ex * sc - 2.2 * sc, ey - 1 * sc * open, 4.4 * sc, 2 * sc * open); }
       }
@@ -57,7 +57,7 @@ const Splash = {
       for (let i = 0; i < 40; i++) { if (r() < 0.5) continue; c.fillStyle = `rgba(255,190,90,${0.2 + 0.2 * Math.sin(t * 2 + i)})`; c.fillRect(r() * VW, gy - r() * 260 * S, 4, 6); }
       c.fillStyle = '#0a0a0e'; c.fillRect(0, gy, VW, VH - gy);
       // zumbis ao fundo
-      for (const z of this.zs) drawHuman(c, z.fx * VW, gy - (0.78 - z.y) * VH, z.L, { scale: 2 * S, dir: 1, walk: z.w, moving: true, t, zombieArms: true, alpha: 0.55 });
+      for (const z of this.zs) drawHumanFaded(c, z.fx * VW, gy - (0.78 - z.y) * VH, z.L, { scale: 2 * S, dir: 1, walk: z.w, moving: true, t, zombieArms: true, alpha: 0.55 });
       // Joaquim chega e ergue o taco
       const jx = VW * lerp(-0.1, 0.5, clamp((t - 1.8) / 2.4, 0, 1)), walking = t > 1.8 && t < 4.2;
       const aim = t > 4.7 ? -0.9 : 0;

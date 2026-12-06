@@ -304,7 +304,7 @@ const CS = {
     const talking = this.waitingTap && this.speaker && a.look === this.speaker && !a.ghost;
     const bob = talking ? Math.abs(Math.sin(this.t * 9)) * 2.5 : 0;
     if (a.look === 'supremo' && !a.ghost) drawGlow(c, a.x, a.y - 40 * a.scale / 2.6, 120 * a.scale / 2.6, '160,40,120', 0.45 * a.alpha);
-    drawHuman(c, a.x, a.y - bob, a.lookObj, { scale: a.scale, dir: a.dir, walk: a.walk, moving: a.moving, t: this.t, weapon: a.weapon, aim: a.dir > 0 ? a.aim : Math.PI - a.aim, alpha: a.alpha, roll: a.roll, zombieArms: a.look === 'zombie' || a.look === 'supremo', flash: a.flashing ? (Math.sin(this.t * 25) > 0 ? 0.8 : 0) : 0 });
+    drawHumanFaded(c, a.x, a.y - bob, a.lookObj, { scale: a.scale, dir: a.dir, walk: a.walk, moving: a.moving, t: this.t, weapon: a.weapon, aim: a.dir > 0 ? a.aim : Math.PI - a.aim, alpha: a.alpha, roll: a.roll, armsDown: true, flash: a.flashing ? (Math.sin(this.t * 25) > 0 ? 0.8 : 0) : 0 });
   },
 };
 

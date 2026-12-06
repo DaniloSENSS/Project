@@ -139,7 +139,7 @@ function drawPlayer(p, t) {
   }
   if (p.reloading > 0) aim = p.aim + 0.6 * dir;
   const blink = p.iframes > 0 && p.roll <= 0 && Math.sin(t * 50) > 0;
-  drawHuman(ctx, p.x, p.y, L, { dir, walk: p.walk, moving: p.moving, aim, weapon: p.roll > 0 ? 'none' : d.look, t, flash: p.hurt > 0 ? p.hurt * 3 : 0, flashColor: '#f33', roll: p.roll > 0 ? (1 - p.roll / 0.32) * TAU : 0, alpha: blink ? 0.5 : 1 });
+  drawHumanFaded(ctx, p.x, p.y, L, { dir, walk: p.walk, moving: p.moving, aim, weapon: p.roll > 0 ? 'none' : d.look, t, flash: p.hurt > 0 ? p.hurt * 3 : 0, flashColor: '#f33', roll: p.roll > 0 ? (1 - p.roll / 0.32) * TAU : 0, alpha: blink ? 0.5 : 1 });
   if (p.poison > 0) { ctx.fillStyle = 'rgba(140,220,60,.6)'; ctx.beginPath(); ctx.arc(p.x + Math.sin(t * 5) * 8, p.y - 44 - (t * 30 % 12), 2, 0, TAU); ctx.fill(); }
 }
 function drawEnemy(e, t) {
@@ -150,7 +150,7 @@ function drawEnemy(e, t) {
     ctx.strokeStyle = 'rgba(255,40,40,.35)'; ctx.lineWidth = e.r * 2; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(e.chargeA) * 400, e.y + Math.sin(e.chargeA) * 400); ctx.stroke(); ctx.lineWidth = 1;
   }
   if (e.state === 'slam') { ctx.strokeStyle = 'rgba(255,60,200,.5)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, 170, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
-  drawHuman(ctx, e.x, e.y, e.look, { dir: e.dir, walk: e.walk, moving: e.moving, scale: e.d.scale, t: t + e.x * 0.01, flash: e.state === 'windup' || e.state === 'slam' || e.state === 'chargeWind' ? (Math.sin(t * 30) > 0 ? 0.55 : 0) : (e.flash > 0 ? 1 : 0), flashColor: e.state === 'windup' || e.state === 'slam' || e.state === 'chargeWind' ? '#ff3030' : '#fff', zombieArms: true, alpha: e.dormant ? 0.9 : 1 });
+  drawHumanFaded(ctx, e.x, e.y, e.look, { dir: e.dir, walk: e.walk, moving: e.moving, scale: e.d.scale, t: t + e.x * 0.01, flash: e.state === 'windup' || e.state === 'slam' || e.state === 'chargeWind' ? (Math.sin(t * 30) > 0 ? 0.55 : 0) : (e.flash > 0 ? 1 : 0), flashColor: e.state === 'windup' || e.state === 'slam' || e.state === 'chargeWind' ? '#ff3030' : '#fff', zombieArms: true, alpha: e.dormant ? 0.9 : 1 });
   if (e.d.exploder && e.state === 'windup') { ctx.fillStyle = `rgba(255,120,0,${0.3 + Math.sin(t * 40) * 0.3})`; ctx.beginPath(); ctx.arc(e.x, e.y - 18, 26, 0, TAU); ctx.fill(); }
 }
 function drawCage(x, y, t) {
@@ -284,7 +284,7 @@ function renderMenuBg(dt) {
   // zumbis
   if (menuBg.z.length < 9 && Math.random() < dt * 0.8) { const type = pick(['comum', 'comum', 'corredor', 'brutamontes', 'cuspidor']); menuBg.z.push({ x: -40, y: VH * 0.8 + rnd(0, VH * 0.15), s: ENEMIES[type].scale * rnd(1.6, 2.2), sp: rnd(18, 40) * (type === 'corredor' ? 2.2 : 1), L: zombieLook(type, 'bairro'), w: rnd(0, 6) }); }
   menuBg.z.sort((a, b) => a.y - b.y);
-  for (let i = menuBg.z.length - 1; i >= 0; i--) { const z = menuBg.z[i]; z.x += z.sp * dt; z.w += dt * z.sp / 6; if (z.x > VW + 60) { menuBg.z.splice(i, 1); continue; } drawHuman(ctx, z.x, z.y, z.L, { scale: z.s, dir: 1, walk: z.w, moving: true, t, zombieArms: true, alpha: 0.85 }); }
+  for (let i = menuBg.z.length - 1; i >= 0; i--) { const z = menuBg.z[i]; z.x += z.sp * dt; z.w += dt * z.sp / 6; if (z.x > VW + 60) { menuBg.z.splice(i, 1); continue; } drawHumanFaded(ctx, z.x, z.y, z.L, { scale: z.s, dir: 1, walk: z.w, moving: true, t, zombieArms: true, alpha: 0.85 }); }
   // chuva
   ctx.strokeStyle = 'rgba(160,170,200,.25)'; ctx.lineWidth = 1;
   if (menuBg.rain.length < 160) for (let i = 0; i < 6; i++) menuBg.rain.push({ x: rnd(0, VW + 200), y: rnd(-VH, 0), v: rnd(500, 800) });
