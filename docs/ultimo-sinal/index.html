@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Último Sinal</title>
+<meta name="claude:search" content="Jogo 3D de ação e sobrevivência em terceira pessoa, em português. O jogador controla um socorrista que atravessa uma cidade tomada por infectados em nove fases, trata feridos, foge pelo barulho, enfrenta chefes e faz escolhas. Visual noturno com lanterna e noticiário de TV. Jogo de zumbi com história.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Caio, um socorrista, atravessa Porto Real para encontrar a irmã virologista e levar a cura ao mundo.">
+<meta name="theme-color" content="#0b1013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+<canvas id="game" aria-label="Jogo Último Sinal"></canvas>
+<div id="tv" aria-hidden="true"><div id="scan"></div><div id="chy"><b id="chyT"></b><span id="chyS"></span></div><div id="live">AO VIVO</div><div id="noise"></div></div>
+<div id="vig" aria-hidden="true"></div><div id="bitefx" aria-hidden="true"></div><div id="hurt" aria-hidden="true"></div><div id="fade" aria-hidden="true"></div>
+<div class="bars" aria-hidden="true"></div>
+
+<div id="hud">
+  <div id="goal"><span>Objetivo</span><p id="goalT"></p></div>
+  <div id="boss"><b></b><i><u></u></i></div>
+  <div id="prog"><b></b><i><u></u></i></div>
+  <div id="cross"></div><div id="mark"><i></i><span></span></div>
+  <div id="vit"><div id="sig" title="Barulho"></div><div class="vb"><div class="hp"><u></u></div><div class="st"><u></u></div></div><div id="bitL">Mordido</div></div>
+  <div id="inv"></div>
+</div>
+<div id="prompt"><kbd>E</kbd><span></span><i><u></u></i></div>
+<div id="toast"></div><div id="tip"></div>
+<div id="sub"><b></b><p></p></div>
+<button id="skip" type="button">Pular cena</button>
+
+<div id="touch">
+  <div id="look"></div><div id="joy"></div><div id="joybase"><div id="nub"></div></div>
+  <button data-act="attack" class="t big" aria-label="Atacar"></button>
+  <button data-act="shoot" class="t" aria-label="Atirar"></button>
+  <button data-act="dodge" class="t" aria-label="Esquivar"></button>
+  <button data-act="crouch" class="t" aria-label="Agachar"></button>
+  <button data-act="bottle" class="t sm" aria-label="Jogar garrafa"></button>
+  <button data-act="molotov" class="t sm" aria-label="Jogar molotov"></button>
+  <button data-act="heal" class="t sm" aria-label="Usar curativo"></button>
+  <button data-act="light" class="t sm" aria-label="Lanterna"></button>
+  <button data-act="use" class="t use" aria-label="Interagir"></button>
+  <button data-act="pause" class="t sm" aria-label="Pausar"></button>
+</div>
+
+<section id="card" class="scr"><div class="cardin"><p id="cardN"></p><h2 id="cardT"></h2><p id="cardS"></p><p id="cardTip"></p></div></section>
+<section id="menu" class="scr"><div class="menuin"><h1>Último <br>Sinal</h1><p>Porto Real, dia 1. Caio atende um chamado no metrô. O mundo que ele conhecia acaba naquela noite.</p><nav id="menuB"></nav></div></section>
+<section id="panel" class="scr"><div class="pan"><h2 id="panT"></h2><div id="panC"></div></div></section>
+<section id="choice" class="scr"><div class="chw"><h2 id="chT"></h2><div id="chB"></div></div></section>
+<section id="credits" class="scr"><div id="crT"></div><button id="crX" type="button">Voltar ao menu</button></section>
+
+<script src="vendor/three-0.160.0.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/story.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
