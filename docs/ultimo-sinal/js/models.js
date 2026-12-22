@@ -42,13 +42,7 @@ function initMaterials() {
   Mat.facade = std(f.a, 24, { emissiveMap: f.few, emissive: 0xffffff, emissiveIntensity: 0.9 });
   Mat.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); Mat.glow.uvs = 1;
   Mat.glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d0, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3, depthWrite: false }); Mat.glass.uvs = 1;
-  // personagens: um material só, com brilho por vértice e luz de contorno para a silhueta aparecer no escuro
-  Mat.char = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }); Mat.rim = { value: new THREE.Color(0x6688aa) };
-  Mat.char.onBeforeCompile = (s) => {
-    s.uniforms.uRim = Mat.rim;
-    s.vertexShader = 'attribute float glow; varying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow;');
-    s.fragmentShader = 'uniform vec3 uRim; varying float vGlow;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vGlow + uRim * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0) * 0.16 + vColor.rgb * 0.045;');
-  };
+  Mat.char = charMaterial();
   const sp = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
   Mat.sprite = sp;
 }
@@ -98,68 +92,11 @@ class Geo {
 const MX = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(s, s, s));
 
 // ---------- personagens ----------
-const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02], [3, 0, 1.5615, 0.1], [3, 0, 1.648, 0.09], [3, 0, 1.669, 0.094]]; // 13 boca, 14 pálpebras, 15 sobrancelhas
+const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02], [3, 0, 1.6, 0.0], [3, 0, 1.6475, 0.08], [3, 0, 1.669, 0.094], [7, -0.22, 0.81, 0.007], [5, 0.22, 0.81, 0.007]]; // 13 queixo, 14 pálpebras, 15 sobrancelhas, 16 e 17 dedos
 const J = { H: 0, S: 1, C: 2, N: 3, AL: 4, FL: 5, AR: 6, FR: 7, LL: 8, SL: 9, LR: 10, SR: 11 };
 const SKIN = { a: '#e2b08c', b: '#c68a62', c: '#8d5a3b', d: '#5f3b28', z: '#8f9a86', z2: '#7c8478', z3: '#a39c90' };
 const charGeoCache = {};
-function humanGeo(o) {
-  const key = JSON.stringify(o); if (charGeoCache[key]) return charGeoCache[key];
-  const G = new Geo(true), sk = col(SKIN[o.skin] || o.skin || SKIN.b), top = col(o.top || '#46525e'), pants = col(o.pants || '#2c3038'), shoe = col(o.shoes || '#1c1b1c'), trim = col(o.trim || o.top || '#46525e');
-  const k = o.bulk || 1, f = o.female ? 1 : 0, W = 0.165 * k * (f ? 0.9 : 1), D = 0.105 * k, z = o.infected;
-  const dirty = (c, i) => z ? mulc(c, 0.75 + hash2(i, key.length) * 0.4) : c, bl = col('#4a0f12');
-  // tronco
-  G.loft([[0.86, 0.02, 0.02, pants, [0]], [0.88, W * 0.86, D * 0.98, pants, [0]], [0.98, W * (f ? 1.06 : 0.95), D * 1.05, pants, [0]], [1.02, W * 0.95, D, col(o.belt || '#1b1917'), [0, 0.6, 1, 0.4]],
-    [1.05, W * (f ? 0.84 : 0.94), D * 0.98, dirty(top, 1), [1]], [1.14, W * (f ? 0.86 : 0.98), D * 1.02, o.blood ? bl : dirty(top, 2), [1, 0.5, 2, 0.5]], [1.24, W * 1.08, D * (f ? 1.22 : 1.14), trim, [2]], [1.27, W * 1.12, D * (f ? 1.26 : 1.16), dirty(top, 3), [2]], [1.38, W * 1.16, D * 1.05, dirty(top, 4), [2]], [1.445, W * 0.82, D * 0.86, dirty(top, 5), [2]], [1.475, 0.066, 0.066, sk, [2, 0.5, 3, 0.5]], [1.54, 0.056, 0.06, sk, [3]]], 16, 2.4);
-  if (o.coat) { const c = col(o.coat); G.loft([[0.58, W * 1.12, D * 1.35, c, [0]], [0.95, W * 1.06, D * 1.16, c, [0]], [1.06, W * 1.06, D * 1.2, c, [1]], [1.16, W * 1.14, D * 1.32, c, [1, 0.5, 2, 0.5]], [1.27, W * 1.22, D * 1.42, c, [2]], [1.39, W * 1.23, D * 1.2, c, [2]], [1.45, W * 0.8, D * 0.92, c, [2]]], 12, 2.5); G.box(0, 1.06, D * 1.32, 0.07, 0.34, 0.03, top, { b: [2], ao: 1 }); }
-  if (o.stripes) { const c = col(o.stripes); for (const y of [1.12, 1.33]) G.loft([[y, W * 1.17, D * 1.21, c, [y > 1.2 ? 2 : 1], 0, 0, 0.35], [y + 0.035, W * 1.17, D * 1.21, c, [y > 1.2 ? 2 : 1], 0, 0, 0.35]], 12, 2.5); }
-  if (o.cross) { G.box(0, 1.16, -D * 1.26, 0.05, 0.15, 0.01, col(o.cross), { b: [2], ao: 1, g: 0.25 }); G.box(0, 1.21, -D * 1.26, 0.15, 0.05, 0.012, col(o.cross), { b: [2], ao: 1, g: 0.25 }); }
-  if (o.tie) G.box(0, 1.08, D * (o.coat ? 1.37 : 1.13), 0.035, 0.32, 0.03, col(o.tie), { b: [2], ao: 1 });
-  if (o.vest) { const c = col(o.vest); G.loft([[1.04, W * 1.1, D * 1.22, c, [1]], [1.25, W * 1.2, D * 1.34, c, [2]], [1.41, W * 1.1, D * 1.2, c, [2]]], 12, 2.8); for (const x of [-0.08, 0.02, 0.11]) G.box(x, 1.08, D * 1.3, 0.07, 0.1, 0.05, mulc(c, 0.7), { b: [1] }); }
-  if (o.bag) { const c = col(o.bag); G.box(0, 1.06, -D * 1.9, 0.27, 0.32, 0.15, c, { b: [2] }); G.box(0, 1.1, -D * 2.65, 0.2, 0.15, 0.05, mulc(c, 0.8), { b: [2] }); for (const x of [-0.1, 0.1]) G.box(x, 1.1, D * 1.12, 0.035, 0.32, 0.03, mulc(c, 0.6), { b: [2] }); }
-  // pernas
-  for (const s of [1, -1]) { const b = s > 0 ? 8 : 10, x = 0.092 * s * (0.6 + 0.4 * k), t = pants, w = k * (f ? 0.95 : 1), bare = o.short && s > 0, c2 = bare ? sk : dirty(t, s + 9);
-    G.loft([[0.07, 0.044 * w, 0.05 * w, c2, [b + 1], x, -0.005], [0.12, 0.05 * w, 0.056 * w, c2, [b + 1], x, -0.005], [0.34, 0.056 * w, 0.066 * w, c2, [b + 1], x, -0.012], [0.46, 0.06 * w, 0.064 * w, dirty(t, s), [b, 0.35, b + 1, 0.65], x], [0.54, 0.066 * w, 0.07 * w, dirty(t, s + 3), [b, 0.75, b + 1, 0.25], x], [0.74, 0.083 * w, 0.088 * w, t, [b], x], [0.9, 0.09 * w, 0.1 * w, t, [0, 0.5, b, 0.5], x], [0.95, 0.06 * w, 0.08 * w, t, [0], x]], 9);
-    G.loft([[0, 0.048 * w, 0.115, mulc(shoe, 0.6), [b + 1], x, 0.05], [0.03, 0.052 * w, 0.12, shoe, [b + 1], x, 0.05], [0.075, 0.046 * w, 0.085, shoe, [b + 1], x, 0.025], [0.13, 0.05 * w, 0.056 * w, shoe, [b + 1], x, -0.004], [0.14, 0.03, 0.03, shoe, [b + 1], x]], 9, 2.6);
-    if (o.knee) G.box(x, 0.45, 0.06, 0.09, 0.12, 0.04, col(o.knee), { b: [b + 1] }); }
-  // braços
-  for (const s of [1, -1]) { const b = s > 0 ? 4 : 6, x = 0.205 * s * (0.5 + 0.5 * k), big = o.bigArm && s < 0 ? o.bigArm : 1, w = k * (f ? 0.86 : 1) * big, sl = o.short ? sk : (o.coat ? col(o.coat) : dirty(top, s + 5)), e = o.sleeve ? col(o.sleeve) : sl, hy = 0.8;
-    const fl = o.bigArm && s < 0 ? col('#6e3a3c') : null;
-    G.loft([[hy, 0.012, 0.012, sk, [b + 1], x * 1.08, 0.015], [hy + 0.02, 0.026 * w, 0.034 * w, fl || sk, [b + 1], x * 1.08, 0.012], [hy + 0.07, 0.03 * w, 0.044 * w, fl || sk, [b + 1], x * 1.07, 0.008], [hy + 0.1, 0.025 * w, 0.03 * w, fl || (o.bandage && s > 0 ? col('#ded8c8') : e), [b + 1], x * 1.06], [1.0, 0.036 * w, 0.038 * w, fl || (o.bandage && s > 0 ? col('#cfc6b2') : e), [b + 1], x * 1.05], [1.1, 0.041 * w, 0.042 * w, fl || e, [b, 0.35, b + 1, 0.65], x * 1.04], [1.18, 0.043 * w, 0.045 * w, fl || sl, [b, 0.75, b + 1, 0.25], x * 1.02], [1.32, 0.05 * w, 0.054 * w, fl || sl, [b], x], [1.4, 0.057 * w, 0.063 * w, fl || sl, [b, 0.6, 2, 0.4], x * 0.94], [1.445, 0.047 * w, 0.054 * w, fl || sl, [b, 0.3, 2, 0.7], x * 0.85], [1.472, 0.016 * w, 0.022 * w, fl || sl, [2], x * 0.72]], 9);
-    if (z || o.glove) for (let i = 0; i < 3; i++) G.box(x * 1.08, hy - 0.05, -0.015 + i * 0.024, 0.014, 0.06, 0.014, mulc(sk, 0.7), { b: [b + 1], bottom: 1 }); }
-  // cabeça
-  const hs = o.hollow ? mulc(sk, 0.9) : sk;
-  G.loft([[1.5, 0.035, 0.04, hs, [3], 0, 0.02], [1.525, 0.058, 0.07, hs, [3], 0, 0.022], [1.57, 0.073, 0.088, hs, [3], 0, 0.014], [1.63, 0.082, 0.098, hs, [3], 0, 0.004], [1.69, 0.083, 0.1, hs, [3]], [1.735, 0.07, 0.085, hs, [3], 0, -0.004], [1.765, 0.035, 0.045, hs, [3], 0, -0.006], [1.772, 0.002, 0.002, hs, [3]]], 18, 2.15);
-  G.box(0, 1.6, 0.108, 0.022, 0.045, 0.028, mulc(sk, 0.95), { b: [3], ao: 0.85 });
-  for (const s of [1, -1]) { G.ball(0.084 * s, 1.625, -0.005, 0.012, 0.028, 0.018, mulc(sk, 0.85), [3], 0, 6, 4);
-    if (o.eyes !== 0) { G.ball(0.031 * s, 1.648, 0.09, 0.0155, 0.0115, 0.012, col(z ? '#c9d2cc' : '#efeae2'), [3], z ? 0.55 : 0, 7, 4); if (!z) G.ball(0.031 * s, 1.648, 0.099, 0.0075, 0.0085, 0.005, col('#1b130e'), [3], 0, 6, 4); G.box(0.032 * s, 1.669, 0.094, 0.036, 0.008, 0.014, col(o.hair || '#241a14'), { b: [15], ao: 1 }); G.ball(0.031 * s, 1.648, 0.092, 0.0175, 0.0135, 0.0145, mulc(sk, 0.92), [14], 0, 7, 4); } else G.ball(0.031 * s, 1.645, 0.086, 0.02, 0.02, 0.012, col('#2a1214'), [3], 0, 7, 4); }
-  if (o.jaw) { G.box(0, 1.515, 0.098, 0.062, 0.055, 0.02, col('#2a0a0c'), { b: [13], ao: 1 }); for (let i = -2; i < 3; i++) G.box(i * 0.012, 1.56, 0.107, 0.008, 0.014, 0.008, col('#cfc4a4'), { b: [3], bottom: 1 }); } else { G.box(0, 1.558, 0.1, 0.04, 0.007, 0.01, col(f ? '#7d3430' : '#5e2f28'), { b: [13], ao: 1 }); G.box(0, 1.5635, 0.1005, 0.042, 0.004, 0.01, col(f ? '#a8524b' : '#7d4a3e'), { b: [3], ao: 1 }); }
-  if (z) for (let i = 0; i < 5; i++) G.box((hash2(i, 3) - 0.5) * 0.13, 1.54 + hash2(i, 5) * 0.16, 0.088, 0.007, 0.05, 0.012, col('#34263a'), { b: [3], ao: 1, ry: 0 });
-  const hc = col(o.hair || '#241a14');
-  const cap = (g = 1, back = 0) => G.loft([[1.655, 0.092 * g, 0.1 * g, hc, [3], 0, -0.02], [1.7, 0.092 * g, 0.108 * g, hc, [3], 0, -0.009], [1.75, 0.078 * g, 0.092 * g, hc, [3], 0, -0.006], [1.785, 0.042 * g, 0.05 * g, hc, [3], 0, -0.008], [1.795, 0.002, 0.002, hc, [3]]], 18, 2.2);
-  switch (o.style) {
-    case 'bald': break;
-    case 'long': cap(1.04); G.loft([[1.42, 0.07, 0.03, hc, [3, 0.6, 2, 0.4], 0, -0.085], [1.55, 0.092, 0.05, hc, [3], 0, -0.07], [1.67, 0.095, 0.075, hc, [3], 0, -0.042], [1.71, 0.08, 0.07, hc, [3], 0, -0.03]], 10); break;
-    case 'bob': cap(1.05); G.loft([[1.53, 0.102, 0.075, hc, [3], 0, -0.04], [1.6, 0.104, 0.082, hc, [3], 0, -0.036], [1.69, 0.096, 0.09, hc, [3], 0, -0.02]], 12, 2.4); break;
-    case 'bun': cap(1.02); G.ball(0, 1.73, -0.125, 0.045, 0.045, 0.04, hc, [3]); break;
-    case 'braids': cap(1.02); for (const s of [1, -1]) G.loft([[1.36, 0.012, 0.012, hc, [2], 0.075 * s, -0.06], [1.5, 0.022, 0.022, hc, [3, 0.6, 2, 0.4], 0.08 * s, -0.06], [1.66, 0.026, 0.028, hc, [3], 0.076 * s, -0.045]], 7); break;
-    case 'curly': cap(1.0); for (let i = 0; i < 16; i++) { const a = i * 2.4, h = 1.68 + (i % 4) * 0.032, r = 0.09 - (i % 4) * 0.014; if (Math.sin(a) > 0.55 && i % 4 < 1) continue; G.ball(Math.cos(a) * r, h, Math.sin(a) * r - 0.012, 0.034, 0.03, 0.034, hc, [3], 0, 6, 4); } break;
-    case 'helmet': { const c = col(o.helmet || '#d4472e'); G.loft([[1.6, 0.112, 0.122, c, [3], 0, -0.022], [1.7, 0.12, 0.134, c, [3], 0, -0.008], [1.78, 0.096, 0.108, c, [3], 0, -0.008], [1.82, 0.04, 0.05, c, [3], 0, -0.008], [1.828, 0.002, 0.002, c, [3]]], 12); G.box(0, 1.7, 0.118, 0.19, 0.035, 0.03, col('#1a1e24'), { b: [3], ao: 1 }); break; }
-    case 'mask': { const c = col('#1d2126'); cap(1.08); G.loft([[1.505, 0.06, 0.08, c, [3], 0, 0.02], [1.6, 0.09, 0.108, c, [3], 0, 0.01], [1.63, 0.089, 0.106, c, [3], 0, 0.005]], 12, 2.2); G.box(0, 1.632, 0.092, 0.13, 0.035, 0.03, col('#4d8f8a'), { b: [3], ao: 1, g: 0.3 }); break; }
-    case 'capb': { cap(1.03); const c = col(o.capc || '#5a3a26'); G.loft([[1.7, 0.096, 0.112, c, [3], 0, -0.008], [1.77, 0.085, 0.098, c, [3], 0, -0.008], [1.8, 0.03, 0.03, c, [3]]], 12); G.box(0, 1.7, 0.135, 0.14, 0.014, 0.09, c, { b: [3] }); break; }
-    default: cap(); G.loft([[1.555, 0.066, 0.052, hc, [3], 0, -0.034], [1.6, 0.08, 0.066, hc, [3], 0, -0.036], [1.69, 0.09, 0.085, hc, [3], 0, -0.026]], 14, 2.2);
-  }
-  if (o.beard) { const c = col(o.beard); G.loft([[1.482, 0.03, 0.03, c, [3], 0, 0.06], [1.515, 0.064, 0.074, c, [3], 0, 0.026], [1.555, 0.079, 0.093, c, [3], 0, 0.014], [1.6, 0.084, 0.05, c, [3], 0, 0]], 12, 2.15); G.box(0, 1.57, 0.105, 0.06, 0.014, 0.014, c, { b: [3], ao: 1 }); }
-  if (o.glasses) for (const s of [1, -1]) { G.box(0.034 * s, 1.628, 0.112, 0.05, 0.036, 0.004, col('#a9c4cc'), { b: [3], ao: 1, g: 0.15 }); G.box(0.034 * s, 1.662, 0.112, 0.056, 0.006, 0.008, col('#141414'), { b: [3], ao: 1 }); G.box(0.082 * s, 1.65, 0.05, 0.005, 0.01, 0.11, col('#141414'), { b: [3], ao: 1 }); }
-  // mutações
-  const lump = (n, seed, c, zone) => { for (let i = 0; i < n; i++) { const a = hash2(i, seed) * TAU, y = zone[0] + hash2(i, seed + 1) * (zone[1] - zone[0]), r = 0.03 + hash2(i, seed + 2) * 0.05; G.ball(Math.cos(a) * W * 0.95, y, Math.sin(a) * D * 0.95, r * k, r * 1.1 * k, r * k, mulc(c, 0.7 + hash2(i, seed + 4) * 0.5), [y > 1.2 ? 2 : 1], o.lumpGlow && i % 3 === 0 ? o.lumpGlow : 0, 7, 5); } };
-  if (o.lumps) lump(o.lumps, 7, col(o.lumpc || '#7b3f42'), [1.0, 1.45]);
-  if (o.plates) { const c = col('#6f665a'); for (let i = 0; i < 9; i++) { const y = 1.02 + (i / 3 | 0) * 0.14, x = (i % 3 - 1) * 0.12 * k; G.box(x, y, D * 1.16, 0.13 * k, 0.15, 0.07, mulc(c, 0.8 + hash2(i, 2) * 0.4), { b: [y > 1.15 ? 2 : 1], rx: 0.15, top: 0.8 }); } for (const s of [1, -1]) { G.box(0.235 * s * k, 1.3, 0, 0.13 * k, 0.17, 0.19 * k, c, { b: [s > 0 ? 4 : 6], top: 0.6 }); G.box(0.1 * s * k, 0.6, 0.07 * k, 0.13 * k, 0.22, 0.07, c, { b: [s > 0 ? 8 : 10] }); G.box(0.225 * s * k, 0.94, 0.02, 0.1 * k, 0.17, 0.1 * k, c, { b: [s > 0 ? 5 : 7] }); } G.box(0, 1.66, 0.06, 0.17, 0.09, 0.11, c, { b: [3], top: 0.8 }); }
-  if (o.spikes) for (let i = 0; i < o.spikes; i++) G.box((hash2(i, 1) - 0.5) * 0.3 * k, 1.12 + i / o.spikes * 0.34, -D * 1.35, 0.035, 0.24, 0.035, col('#b9ab8d'), { b: [2], rx: -0.9, top: 0.1 });
-  if (o.sac) { const c = col('#b0565a'); G.ball(0, 1.47, 0.1, 0.1, 0.085, 0.085, c, [3, 0.5, 2, 0.5], 0.5); G.ball(0.07, 1.4, 0.085, 0.055, 0.06, 0.05, c, [2], 0.4); G.ball(-0.075, 1.39, 0.08, 0.05, 0.055, 0.05, c, [2], 0.4); }
-  if (o.fungus) for (let i = 0; i < 9; i++) G.ball((hash2(i, 9) - 0.5) * 0.14, 1.62 + hash2(i, 8) * 0.13, 0.06 + hash2(i, 6) * 0.03, 0.03, 0.026, 0.03, col(i % 2 ? '#a77565' : '#874c4b'), [3], 0.05, 7, 4);
-  return charGeoCache[key] = G.build();
-}
-
+// a forma dos personagens fica em people.js
 let handMat;
 function propMesh(kind) { // objetos de mão
   const g = new Geo(), b = (x, y, z, w, h, d, c, o) => g.box(x, y, z, w, h, d, col(c), Object.assign({ ao: 0.9, bottom: 1 }, o));
@@ -178,14 +115,16 @@ function propMesh(kind) { // objetos de mão
 
 class Char {
   constructor(look, o = {}) {
-    this.look = look; const g = humanGeo(look), bones = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const P = p < 0 ? [0, 0, 0, 0] : BONES[p]; b.position.set(x - P[1], y - P[2], z - P[3]); b.rotation.order = 'YXZ'; return b; });
+    this.look = look; const near = humanGeo(look, Q.low || (look.infected && !look.hd) || look.extra ? 0.6 : 1), g = near, bones = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const P = p < 0 ? [0, 0, 0, 0] : BONES[p]; b.position.set(x - P[1], y - P[2], z - P[3]); b.rotation.order = 'YXZ'; return b; });
     BONES.forEach(([p], i) => { if (p >= 0) bones[p].add(bones[i]); });
     const m = this.mesh = new THREE.SkinnedMesh(g, Mat.char); m.add(bones[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
     m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = true; m.scale.setScalar(o.scale || look.scale || 1);
+    if (look.scale < 0.8) bones[3].scale.setScalar(1.24); // cabeça de criança
+    this.geos = [near, humanGeo(look, 0.4)]; this.lodR = (look.infected ? 9 : 7) * m.scale.x * (Q.low ? 0.7 : 1);
     this.bones = bones; this.pos = m.position; this.yaw = 0; this.speed = 0; this.phase = rnd(TAU); this.gait = o.gait || 'human'; this.stance = null; this.crouch = 0; this.aim = 0; this.aimPitch = 0;
     this.cur = new Float32Array(40); this.tgt = new Float32Array(40); this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = 0; this.brow = 0; this.mth = 0; this.held = {};
   }
-  hold(kind) { for (const k in this.held) this.held[k].visible = false; if (!kind) return; if (!this.held[kind]) { this.held[kind] = propMesh(kind); this.held[kind].rotation.x = { gun: 1.57, gunsil: 1.57, rifle: 1.57, syringe: 1.57, mic: 2.9, radio: 2.9, pipe: 0.75, paper: 1.2 }[kind] || 0; this.bones[12].add(this.held[kind]); } this.held[kind].visible = true; }
+  hold(kind) { this.hk = kind; for (const k in this.held) this.held[k].visible = false; if (!kind) return; if (!this.held[kind]) { this.held[kind] = propMesh(kind); this.held[kind].rotation.x = { gun: 1.57, gunsil: 1.57, rifle: 1.57, syringe: 1.57, mic: 2.9, radio: 2.9, pipe: 0.75, paper: 1.2 }[kind] || 0; this.bones[12].add(this.held[kind]); } this.held[kind].visible = true; }
   do(name, dur) { this.act = { name, t: 0, dur }; }
   face(x, z) { this.yaw = Math.atan2(x - this.pos.x, z - this.pos.z); }
   set(x, y, z, yaw) { this.pos.set(x, y, z); if (yaw !== undefined) this.yaw = yaw; return this; }
@@ -267,37 +206,13 @@ class Char {
     const e = 1 - Math.exp(-k * dt); for (let i = 0; i < 38; i++) C[i] += (T[i] - C[i]) * e;
     for (let j = 0; j < 12; j++) this.bones[j].rotation.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]);
     this.bones[0].position.y = C[36]; this.mesh.rotation.y = this.yaw;
+    if (Game.cam) { const f = Game.cam.position.distanceToSquared(this.pos), R = this.lodR * (Game.cam.fov < 47 ? 1.6 : 1), far = this.mesh.geometry === this.geos[1], w = f > (far ? R * R * 0.8 : R * R) ? 1 : 0; if (this.geos[w] !== this.mesh.geometry) this.mesh.geometry = this.geos[w]; } // longe usa a malha leve
     // rosto: pisca, abre a boca nas sílabas e mexe as sobrancelhas
     const z = this.look.infected, an = this.act && this.act.name, b13 = this.bones; if ((this.bl -= dt) < -0.12) this.bl = rnd(1.6, 5); const shut = this.stance === 'dead' && !z || this.sleep ? 1 : this.bl < 0 ? 1 : 0.001; b13[14].scale.set(shut > 0.5 ? 1 : 0.001, shut, shut > 0.5 ? 1 : 0.001);
-    const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.abs(Math.sin(t * 15.3)) * (0.45 + 0.55 * Math.abs(Math.sin(t * 6.1)))) : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].scale.set(z ? 1 : 1 - this.mth * 0.18, z ? 0.62 + this.mth * 0.75 : 1 + this.mth * 3.4, 1);
+    const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.abs(Math.sin(t * 15.3)) * (0.45 + 0.55 * Math.abs(Math.sin(t * 6.1)))) : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].rotation.x = this.mth * (z ? 0.42 : 0.15);
+    const grip = an === 'claw' ? 0.5 : this.hk ? 1.55 : sp > 2.6 && !z ? 1.2 : z ? 0.35 : 0.12; this.gp = damp(this.gp || 0, grip, 12, dt); b13[16].rotation.z = this.gp; b13[17].rotation.z = -(sp > 2.6 && !z ? 1.2 : z ? 0.35 : this.aim > 0.5 ? 1.2 : 0.12);
     this.brow = damp(this.brow, this.mood, 7, dt); b13[15].position.y = 0.169 + this.brow * 0.006;
   }
   snap() { const a = this.act; this.act = null; for (let i = 0; i < 6; i++) this.update(0.4); this.act = a; }
   headPos(v) { return this.bones[3].getWorldPosition(v); }
 }
-const LOOKS = {
-  caio: { skin: 'b', hair: '#1f1512', style: 'short', beard: '#2b1d16', top: '#1f3f5c', trim: '#1f3f5c', stripes: '#e8e4c8', cross: '#e8623a', pants: '#20303f', knee: '#15202a', shoes: '#17171a', bag: '#c8452d', bandage: 1, sleeve: '#c68a62' },
-  caioDia1: { skin: 'b', hair: '#1f1512', style: 'short', beard: '#2b1d16', top: '#1f3f5c', trim: '#1f3f5c', stripes: '#e8e4c8', cross: '#e8623a', pants: '#20303f', knee: '#15202a', shoes: '#17171a', bag: '#c8452d', sleeve: '#c68a62' },
-  lia: { skin: 'b', female: 1, hair: '#2a1a14', style: 'bun', top: '#7d8f8a', coat: '#dcdcd4', pants: '#3a4048', glasses: 1 },
-  helena: { skin: 'a', female: 1, hair: '#5a3826', style: 'bob', top: '#f0ece2', coat: '#7a1f2b', pants: '#22242c' },
-  bento: { skin: 'c', hair: '#c9c4ba', style: 'capb', capc: '#4c5a3c', beard: '#cfcabf', top: '#8a5a32', pants: '#3a4654', bulk: 1.12, vest: '#3c4430' },
-  nina: { skin: 'c', female: 1, hair: '#18100e', style: 'braids', top: '#d78a1e', trim: '#1c1c20', pants: '#23252c', shoes: '#e2ded4', bag: '#1f6f6a', knee: '#111216' },
-  brandt: { skin: 'a', hair: '#b8b8b8', style: 'short', top: '#e6e4de', coat: '#23262e', pants: '#1c1e25', tie: '#9a8040', glasses: 1 },
-  davi: { skin: 'c', hair: '#171210', style: 'curly', top: '#38506e', pants: '#2a2a30', vest: '#22303c' },
-  enfermo: { skin: 'z3', hair: '#4a3324', top: '#6d5a48', pants: '#34333a' },
-  guarda: { skin: 'a', style: 'mask', hair: '#1d2126', top: '#2d3238', pants: '#24282d', vest: '#15181c', knee: '#0f1113', bulk: 1.08, glove: 1 },
-  p1: { skin: 'a', female: 1, hair: '#8a5a30', style: 'long', top: '#4f7a68', pants: '#3b3f4c' }, p2: { skin: 'd', hair: '#14100e', style: 'curly', top: '#a34a3a', pants: '#2c3444' },
-  p3: { skin: 'b', hair: '#555', style: 'short', beard: '#777', top: '#5a5f78', pants: '#46402f' }, p4: { skin: 'c', female: 1, hair: '#1a1210', style: 'bun', top: '#c2a04a', pants: '#2b2f36' },
-  p5: { skin: 'a', female: 1, hair: '#cfcac2', style: 'bob', top: '#7c5a78', pants: '#383a42' }, p6: { skin: 'd', hair: '#111', style: 'bald', top: '#355a7a', pants: '#2a2a2c' },
-  cient: { skin: 'a', hair: '#7a5030', style: 'curly', top: '#8fa7b4', coat: '#e2e2dc', pants: '#34383f', glasses: 1 }, cient2: { skin: 'd', female: 1, hair: '#17110f', style: 'bun', top: '#a7748c', coat: '#e2e2dc', pants: '#34383f' },
-  crianca: { skin: 'b', hair: '#241812', style: 'curly', top: '#d9b23c', pants: '#3b5470', scale: 0.68 },
-};
-const ZL = {
-  recent: [{ skin: 'z', infected: 1, jaw: 1, hair: '#2b201a', top: '#6b7a86', pants: '#30343e', blood: 1 }, { skin: 'z3', infected: 1, jaw: 1, female: 1, style: 'long', hair: '#3a251b', top: '#a05a52', pants: '#2d3a4c', blood: 1 }, { skin: 'z2', infected: 1, jaw: 1, hair: '#111', style: 'curly', top: '#d0c8b4', pants: '#3f3a30', short: 1 }, { skin: 'z', infected: 1, jaw: 1, style: 'bald', top: '#46603f', pants: '#26282c', blood: 1 }],
-  gray: [{ skin: '#878b88', infected: 1, jaw: 1, hollow: 1, hair: '#5a5854', top: '#5b5d60', pants: '#3b3c40', lumps: 3, lumpc: '#6d6266' }, { skin: '#7a7f80', infected: 1, jaw: 1, hollow: 1, female: 1, style: 'bob', hair: '#4b4846', top: '#77706a', pants: '#3b3c40', lumps: 4, lumpc: '#6d6266' }, { skin: '#90938c', infected: 1, jaw: 1, hollow: 1, style: 'bald', top: '#4d5660', pants: '#403c38', coat: '#5d5c58' }, { skin: '#7f8482', infected: 1, jaw: 1, hollow: 1, style: 'short', hair: '#3b3a3a', top: '#8a8276', pants: '#34363c', bulk: 1.15 }],
-  ear: [{ skin: '#b39a90', infected: 1, jaw: 1, eyes: 0, style: 'bald', top: '#8f7a74', pants: '#4d5457', fungus: 1, short: 1, lumps: 3 }, { skin: '#a58f8a', infected: 1, jaw: 1, eyes: 0, style: 'bald', female: 1, top: '#a9b8b4', pants: '#a9b8b4', fungus: 1, lumps: 5 }],
-  shell: [{ skin: '#6d655c', infected: 1, jaw: 1, style: 'bald', top: '#4f4a45', pants: '#3a3733', bulk: 1.55, plates: 1, scale: 1.16 }],
-  choir: [{ skin: '#a5848a', infected: 1, jaw: 1, style: 'long', hair: '#c9c0bc', female: 1, top: '#d8d0cc', pants: '#8a8288', coat: '#c6bab8', sac: 1, lumps: 4, lumpGlow: 0.6, lumpc: '#b0565a' }],
-  first: [{ skin: '#a88a80', infected: 1, jaw: 1, eyes: 0, style: 'bald', top: '#8a5550', pants: '#5a4340', bulk: 1.75, fungus: 1, lumps: 16, lumpGlow: 0.25, spikes: 7, short: 1, scale: 1.65 }],
-  brandt: [{ skin: '#9c9088', infected: 1, jaw: 1, style: 'short', hair: '#b8b8b8', top: '#8c8880', coat: '#23262e', pants: '#1c1e25', bulk: 1.5, bigArm: 2.3, lumps: 12, lumpGlow: 0.9, lumpc: '#a02f38', spikes: 9, scale: 1.4 }],
-};
