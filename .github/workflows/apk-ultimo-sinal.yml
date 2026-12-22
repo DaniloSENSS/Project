@@ -1,0 +1,101 @@
+# Gera o APK Android do jogo Último Sinal. Na main, publica também na aba "Releases".
+name: APK do jogo Último Sinal
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['docs/ultimo-sinal/**', '.github/workflows/apk-ultimo-sinal.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Criar projeto Android (Capacitor)
+        run: |
+          mkdir app && cd app
+          npm init -y >/dev/null
+          npm install --save-exact @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4
+          cp -r ../docs/ultimo-sinal www
+          rm -f www/sw.js
+          npx cap init "Último Sinal" com.danilosenss.ultimosinal --web-dir=www
+          npx cap add android
+          npx cap sync android
+          cd android/app/src/main
+          # ícone do jogo
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp ../../../../www/icons/icon-192.png res/mipmap-$d/ic_launcher.png
+            cp ../../../../www/icons/icon-192.png res/mipmap-$d/ic_launcher_round.png
+            cp ../../../../www/icons/icon-fg.png res/mipmap-$d/ic_launcher_foreground.png
+          done
+          sed -i 's/#FFFFFF/#0B1418/I' res/values/ic_launcher_background.xml
+          # tela deitada, vibração, sem barras do sistema e sem apagar a tela
+          sed -i 's/android:configChanges=/android:screenOrientation="sensorLandscape" android:configChanges=/' AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>#' AndroidManifest.xml
+          cat > java/com/danilosenss/ultimosinal/MainActivity.java <<'JAVA'
+          package com.danilosenss.ultimosinal;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle state) {
+              super.onCreate(state);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+
+            @Override
+            public void onWindowFocusChanged(boolean focus) {
+              super.onWindowFocusChanged(focus);
+              if (!focus) return;
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+              c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              c.hide(WindowInsetsCompat.Type.systemBars());
+            }
+          }
+          JAVA
+
+      - name: Compilar APK
+        working-directory: app/android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/UltimoSinal.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltimoSinal-apk
+          path: UltimoSinal.apk
+
+      - name: Publicar em Releases
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ultimo-sinal-apk-${{ github.run_number }}
+          name: Último Sinal — APK ${{ github.run_number }}
+          body: |
+            APK do jogo **Último Sinal** para Android.
+            Baixe o `UltimoSinal.apk`, abra no celular e permita "instalar apps de fontes desconhecidas" quando o Android pedir.
+          files: UltimoSinal.apk

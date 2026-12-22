@@ -98,7 +98,7 @@ class Geo {
 const MX = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(s, s, s));
 
 // ---------- personagens ----------
-const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02]];
+const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02], [3, 0, 1.5615, 0.1], [3, 0, 1.648, 0.09], [3, 0, 1.669, 0.094]]; // 13 boca, 14 pálpebras, 15 sobrancelhas
 const J = { H: 0, S: 1, C: 2, N: 3, AL: 4, FL: 5, AR: 6, FR: 7, LL: 8, SL: 9, LR: 10, SR: 11 };
 const SKIN = { a: '#e2b08c', b: '#c68a62', c: '#8d5a3b', d: '#5f3b28', z: '#8f9a86', z2: '#7c8478', z3: '#a39c90' };
 const charGeoCache = {};
@@ -131,8 +131,8 @@ function humanGeo(o) {
   G.loft([[1.5, 0.035, 0.04, hs, [3], 0, 0.02], [1.525, 0.058, 0.07, hs, [3], 0, 0.022], [1.57, 0.073, 0.088, hs, [3], 0, 0.014], [1.63, 0.082, 0.098, hs, [3], 0, 0.004], [1.69, 0.083, 0.1, hs, [3]], [1.735, 0.07, 0.085, hs, [3], 0, -0.004], [1.765, 0.035, 0.045, hs, [3], 0, -0.006], [1.772, 0.002, 0.002, hs, [3]]], 18, 2.15);
   G.box(0, 1.6, 0.108, 0.022, 0.045, 0.028, mulc(sk, 0.95), { b: [3], ao: 0.85 });
   for (const s of [1, -1]) { G.ball(0.084 * s, 1.625, -0.005, 0.012, 0.028, 0.018, mulc(sk, 0.85), [3], 0, 6, 4);
-    if (o.eyes !== 0) { G.ball(0.031 * s, 1.648, 0.09, 0.0155, 0.0115, 0.012, col(z ? '#c9d2cc' : '#efeae2'), [3], z ? 0.55 : 0, 7, 4); if (!z) G.ball(0.031 * s, 1.648, 0.099, 0.0075, 0.0085, 0.005, col('#1b130e'), [3], 0, 6, 4); G.box(0.032 * s, 1.669, 0.094, 0.036, 0.008, 0.014, col(o.hair || '#241a14'), { b: [3], ao: 1 }); } else G.ball(0.031 * s, 1.645, 0.086, 0.02, 0.02, 0.012, col('#2a1214'), [3], 0, 7, 4); }
-  if (o.jaw) { G.box(0, 1.515, 0.098, 0.062, 0.055, 0.02, col('#2a0a0c'), { b: [3], ao: 1 }); for (let i = -2; i < 3; i++) G.box(i * 0.012, 1.56, 0.107, 0.008, 0.014, 0.008, col('#cfc4a4'), { b: [3], bottom: 1 }); } else G.box(0, 1.558, 0.1, 0.04, 0.007, 0.01, col(f ? '#9c4a44' : '#7d4a3e'), { b: [3], ao: 1 });
+    if (o.eyes !== 0) { G.ball(0.031 * s, 1.648, 0.09, 0.0155, 0.0115, 0.012, col(z ? '#c9d2cc' : '#efeae2'), [3], z ? 0.55 : 0, 7, 4); if (!z) G.ball(0.031 * s, 1.648, 0.099, 0.0075, 0.0085, 0.005, col('#1b130e'), [3], 0, 6, 4); G.box(0.032 * s, 1.669, 0.094, 0.036, 0.008, 0.014, col(o.hair || '#241a14'), { b: [15], ao: 1 }); G.ball(0.031 * s, 1.648, 0.092, 0.0175, 0.0135, 0.0145, mulc(sk, 0.92), [14], 0, 7, 4); } else G.ball(0.031 * s, 1.645, 0.086, 0.02, 0.02, 0.012, col('#2a1214'), [3], 0, 7, 4); }
+  if (o.jaw) { G.box(0, 1.515, 0.098, 0.062, 0.055, 0.02, col('#2a0a0c'), { b: [13], ao: 1 }); for (let i = -2; i < 3; i++) G.box(i * 0.012, 1.56, 0.107, 0.008, 0.014, 0.008, col('#cfc4a4'), { b: [3], bottom: 1 }); } else { G.box(0, 1.558, 0.1, 0.04, 0.007, 0.01, col(f ? '#7d3430' : '#5e2f28'), { b: [13], ao: 1 }); G.box(0, 1.5635, 0.1005, 0.042, 0.004, 0.01, col(f ? '#a8524b' : '#7d4a3e'), { b: [3], ao: 1 }); }
   if (z) for (let i = 0; i < 5; i++) G.box((hash2(i, 3) - 0.5) * 0.13, 1.54 + hash2(i, 5) * 0.16, 0.088, 0.007, 0.05, 0.012, col('#34263a'), { b: [3], ao: 1, ry: 0 });
   const hc = col(o.hair || '#241a14');
   const cap = (g = 1, back = 0) => G.loft([[1.655, 0.092 * g, 0.1 * g, hc, [3], 0, -0.02], [1.7, 0.092 * g, 0.108 * g, hc, [3], 0, -0.009], [1.75, 0.078 * g, 0.092 * g, hc, [3], 0, -0.006], [1.785, 0.042 * g, 0.05 * g, hc, [3], 0, -0.008], [1.795, 0.002, 0.002, hc, [3]]], 18, 2.2);
@@ -183,7 +183,7 @@ class Char {
     const m = this.mesh = new THREE.SkinnedMesh(g, Mat.char); m.add(bones[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
     m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = true; m.scale.setScalar(o.scale || look.scale || 1);
     this.bones = bones; this.pos = m.position; this.yaw = 0; this.speed = 0; this.phase = rnd(TAU); this.gait = o.gait || 'human'; this.stance = null; this.crouch = 0; this.aim = 0; this.aimPitch = 0;
-    this.cur = new Float32Array(40); this.tgt = new Float32Array(40); this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.held = {};
+    this.cur = new Float32Array(40); this.tgt = new Float32Array(40); this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = 0; this.brow = 0; this.mth = 0; this.held = {};
   }
   hold(kind) { for (const k in this.held) this.held[k].visible = false; if (!kind) return; if (!this.held[kind]) { this.held[kind] = propMesh(kind); this.held[kind].rotation.x = { gun: 1.57, gunsil: 1.57, rifle: 1.57, syringe: 1.57, mic: 2.9, radio: 2.9, pipe: 0.75, paper: 1.2 }[kind] || 0; this.bones[12].add(this.held[kind]); } this.held[kind].visible = true; }
   do(name, dur) { this.act = { name, t: 0, dur }; }
@@ -230,7 +230,19 @@ class Char {
       case 'brace': s(J.AL, -1.6, 0, 0.1); s(J.AR, -1.6, 0, -0.1); s(J.FL, -0.2); s(J.FR, -0.2); s(J.S, 0.2); s(J.LL, -0.6); s(J.SL, 0.6); s(J.LR, 0.35); s(J.SR, 0.2); T[36] = 0.88; break;
       case 'type': s(J.AL, -0.75, 0, 0); s(J.AR, -0.75, 0, 0); s(J.FL, -0.85 + Math.sin(t * 11) * 0.05); s(J.FR, -0.85 + Math.sin(t * 13) * 0.05); s(J.N, 0.3); s(J.C, 0.1); break;
     }
-    if (this.talking > 0) { this.talking -= dt; if (!this.stance && !sp) { ad(J.N, Math.sin(t * 6) * 0.05, Math.sin(t * 2) * 0.06); ad(J.FR, -0.75 + Math.sin(t * 3.4) * 0.35); ad(J.AR, -0.25 + Math.sin(t * 2.6) * 0.1); ad(J.FL, -0.3 * Math.max(0, Math.sin(t * 1.7))); } }
+    this.talking = Math.max(0, this.talking - dt); this.gk = damp(this.gk, this.talking > 0 ? 1 : 0, 5, dt);
+    if (this.gk > 0.02 && !this.look.infected) { // gestos de quem fala
+      const e = this.gk, free = !this.stance && sp < 0.5 && !this.crouch; ad(J.N, Math.sin(t * 6) * 0.05 * e, Math.sin(t * 2) * 0.07 * e, Math.sin(t * 1.3) * 0.04 * e); if (free) ad(J.C, 0, Math.sin(t * 1.6) * 0.07 * e);
+      switch (this.gest) {
+        case 'no': ad(J.N, 0, Math.sin(t * 8) * 0.26 * e); if (free) { ad(J.FR, -0.8 * e); ad(J.AR, -0.25 * e, 0, Math.sin(t * 8) * 0.1 * e); } break;
+        case 'nod': ad(J.N, Math.max(0, Math.sin(t * 7)) * 0.24 * e); if (free) ad(J.FR, -0.6 * e); break;
+        case 'ask': ad(J.N, -0.08 * e, 0, 0.17 * e); if (free) { ad(J.AL, -0.2 * e, 0, 0.24 * e); ad(J.AR, -0.2 * e, 0, -0.24 * e); ad(J.FL, -1.15 * e, 0, 0.5 * e); ad(J.FR, -1.15 * e, 0, -0.5 * e); } break;
+        case 'point': if (free) { ad(J.AR, (-1.15 + Math.sin(t * 5) * 0.12) * e, 0, 0.12 * e); ad(J.FR, -0.15 * e); ad(J.S, 0.08 * e); } break;
+        case 'chest': if (free) { ad(J.AR, -0.55 * e, 0, 0.1 * e); ad(J.FR, -1.6 * e, 0, 0.85 * e); } ad(J.N, 0.1 * e); break;
+        case 'count': if (free) { ad(J.AR, -0.6 * e); ad(J.FR, (-1.35 + Math.sin(t * 6) * 0.22) * e); ad(J.AL, -0.3 * e); ad(J.FL, -0.8 * e, 0, -0.4 * e); } break;
+        default: if (free) { ad(J.FR, (-0.85 + Math.sin(t * 3.4) * 0.4) * e); ad(J.AR, (-0.3 + Math.sin(t * 2.6) * 0.14) * e, 0, -0.06 * e); ad(J.FL, (-0.55 + Math.sin(t * 2.1) * 0.35) * e); ad(J.AL, -0.16 * e, 0, 0.05 * e); }
+      }
+    }
     ad(J.N, 0, clamp(this.lookY, -0.9, 0.9));
     const a = this.act;
     if (a) {
@@ -255,6 +267,10 @@ class Char {
     const e = 1 - Math.exp(-k * dt); for (let i = 0; i < 38; i++) C[i] += (T[i] - C[i]) * e;
     for (let j = 0; j < 12; j++) this.bones[j].rotation.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]);
     this.bones[0].position.y = C[36]; this.mesh.rotation.y = this.yaw;
+    // rosto: pisca, abre a boca nas sílabas e mexe as sobrancelhas
+    const z = this.look.infected, an = this.act && this.act.name, b13 = this.bones; if ((this.bl -= dt) < -0.12) this.bl = rnd(1.6, 5); const shut = this.stance === 'dead' && !z || this.sleep ? 1 : this.bl < 0 ? 1 : 0.001; b13[14].scale.set(shut > 0.5 ? 1 : 0.001, shut, shut > 0.5 ? 1 : 0.001);
+    const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.abs(Math.sin(t * 15.3)) * (0.45 + 0.55 * Math.abs(Math.sin(t * 6.1)))) : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].scale.set(z ? 1 : 1 - this.mth * 0.18, z ? 0.62 + this.mth * 0.75 : 1 + this.mth * 3.4, 1);
+    this.brow = damp(this.brow, this.mood, 7, dt); b13[15].position.y = 0.169 + this.brow * 0.006;
   }
   snap() { const a = this.act; this.act = null; for (let i = 0; i < 6; i++) this.update(0.4); this.act = a; }
   headPos(v) { return this.bones[3].getWorldPosition(v); }
