@@ -1,5 +1,5 @@
 // Service worker: guarda o jogo para funcionar offline depois da primeira visita
-const CACHE = 'ultimo-sinal-v2';
+const CACHE = 'ultimo-sinal-v3';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three-0.160.0.min.js',
   'vendor/barlow-latin-400-normal.woff2', 'vendor/barlow-latin-500-normal.woff2', 'vendor/barlow-latin-600-normal.woff2', 'vendor/barlow-condensed-latin-700-normal.woff2', 'vendor/barlow-condensed-latin-800-normal.woff2',
   'js/util.js', 'js/audio.js', 'js/models.js', 'js/world.js', 'js/game.js', 'js/ui.js', 'js/levels.js', 'js/story.js', 'js/main.js'];

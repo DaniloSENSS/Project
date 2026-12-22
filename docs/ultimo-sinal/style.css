@@ -138,3 +138,9 @@ nav button small{display:block;margin-top:3px;font:500 13px/1.2 Barlow,sans-seri
 @media(max-height:460px){nav button{min-height:80px;width:92px}}
 @media(min-width:621px){#toast{top:calc(12px + var(--st));right:calc(70px + var(--sr))}#tip{width:min(420px,84vw);top:24%}}
 body:not([data-mode=play]) #tip,body:not([data-mode=play]) #toast{visibility:hidden}
+/* some quando não é necessário */
+.t,.vb,#sig,#goal,#inv>div{transition:opacity .22s}
+.t.off,.vb.off,#sig.off,#goal.off,#inv.no-ammo .gun,#inv.no-parts .parts{opacity:0;pointer-events:none}
+#goal span{display:none}#goal p{margin:0}
+.t{border-color:rgba(239,233,220,.2);background:rgba(8,13,16,.36)}[data-act=use]{background:var(--red)}[data-act=pause]{background:none;opacity:.55}
+#mark{opacity:.75}#mark i{width:10px;height:10px;border-width:1.500px}
