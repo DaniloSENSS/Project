@@ -269,29 +269,40 @@ function humanGeo(o, det = 1) {
 function charMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, shadowSide: THREE.BackSide }); Mat.rim = { value: new THREE.Color(0x6688aa) };
   m.onBeforeCompile = (s) => {
-    s.uniforms.uRim = Mat.rim; const low = Q.low;
-    s.vertexShader = 'attribute float glow; attribute float mt; varying float vGlow; varying float vMt; varying vec3 vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow; vMt = mt; vB = position;');
-    s.fragmentShader = `uniform vec3 uRim; varying float vGlow; varying float vMt; varying vec3 vB;
+    s.uniforms.uRim = Mat.rim; s.uniforms.uLeve = LEVE; const low = Q.low; for (const [k, f] of [['tR', 'roupa'], ['tL', 'couro']]) { const t = TexMat.tres(f); s.uniforms[k + 'c'] = { value: t.map }; s.uniforms[k + 'n'] = { value: t.normalMap }; s.uniforms[k + 'b'] = { value: t.roughnessMap }; }
+    s.vertexShader = 'attribute float glow; attribute float mt; varying float vGlow; varying float vMt; varying vec3 vB; varying vec3 vBN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow; vMt = mt; vB = position; vBN = normal;');
+    s.fragmentShader = `uniform vec3 uRim; uniform float uLeve; varying float vGlow; varying float vMt; varying vec3 vB; varying vec3 vBN; uniform sampler2D tRc, tRn, tRb, tLc, tLn, tLb; vec2 pA, pB; vec3 qA = vec3(0., 0., 1.), qB = vec3(0., 0., 1.), tC, tB; float pW = 1., pU = 0.;
       float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      // roupa e couro: projeta a imagem pelos dois lados que mais encaram a superfície, em metros reais
+      void pano(sampler2D c, sampler2D n, sampler2D b, float tam) { vec2 u = pA / tam; tC = texture2D(c, u).rgb; tB = texture2D(b, u).rgb; if (uLeve < .5) { qA = texture2D(n, u).xyz * 2. - 1.; pU = 1.; }
+        ${low ? '' : 'u = pB / tam + .37; tC = mix(texture2D(c, u).rgb, tC, pW); qB = texture2D(n, u).xyz * 2. - 1.; tB = mix(texture2D(b, u).rgb, tB, pW);'} }
+      vec3 dobra(vec3 N, vec2 u, vec3 q, vec3 V) { vec3 a = dFdx(V), b = dFdy(V); vec2 s = dFdx(u), t = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x * s.x + y * t.x, B = x * s.y + y * t.y; float d = max(dot(T, T), dot(B, B)), k = d == 0. ? 0. : inversesqrt(d); return normalize(T * q.x * k + B * q.y * k + N * q.z); }
       float cBump, cRough, cMetal;\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         { float t = floor(vMt + .5); vec3 p = vB + 7.; float px = length(fwidth(vB)); cBump = 0.; cRough = .92; cMetal = 0.; vec3 c = diffuseColor.rgb;
-        ${low ? 'cRough = t == 1. || t == 5. ? .55 : t == 3. ? .5 : t == 4. || t == 8. ? .25 : .92;' : `
+        vec3 w3 = abs(vBN); w3 /= w3.x + w3.y + w3.z + 1e-4; vec2 ux = vB.zy, uy = vB.xz, uz = vB.xy; float ma = max(w3.x, max(w3.y, w3.z)), mi = min(w3.x, min(w3.y, w3.z)), me = 1. - ma - mi;
+        pA = w3.x == ma ? ux : w3.z == ma ? uz : uy; pB = w3.x != ma && w3.x >= me ? ux : w3.z != ma && w3.z >= me ? uz : uy; pW = smoothstep(.0, .22, ma - me) * .5 + .5;
+        bool pn = t == 0. || t == 6. || t == 7.; if (pn) pano(tRc, tRn, tRb, .16); else if (t == 3.) pano(tLc, tLn, tLb, .12);
+        float n9 = .5, n4 = .5; if (pn || t == 3.) { n9 = n3(p * 17.); n4 = ${low ? 'n9' : 'n3(p * 60.)'}; }
+        if (pn) { c *= tC * 1.5; cRough = tB.g; float bx = abs(vB.x), pe = smoothstep(.34, .07, vB.y + (n9 - .5) * .16) * step(vB.y, .5), jo = smoothstep(.10, .02, abs(vB.y - .5)) * smoothstep(.02, .07, vB.z), pu = step(.17, bx) * smoothstep(.95, .87, vB.y) * step(.8, vB.y), ct = step(.17, bx) * smoothstep(.08, .01, abs(vB.y - 1.14)) * smoothstep(.0, -.03, vB.z);
+          c = mix(c, vec3(.13, .10, .07), (pe * .50 + jo * .24 + pu * .22 + ct * .16) * (.45 + .75 * n4)); c *= .90 + .18 * n9; c = mix(c, c * 1.35 + .012, jo * .3 * n4); cRough -= (jo + ct) * .13; cRough = mix(cRough, .97, pe * .6); }
+        else if (t == 3.) { c *= tC * 1.55; cRough = tB.g + (n9 - .5) * .14; float bi = smoothstep(.10, .03, vB.y) * smoothstep(.07, .16, vB.z), so = smoothstep(.045, .01, vB.y); c = mix(c, vec3(.20, .14, .09), bi * smoothstep(.45, .8, n4) * .42); cRough = mix(cRough, .85, bi * .45); c = mix(c, vec3(.085, .066, .048), so * (.3 + .45 * n4)); cRough = mix(cRough, .95, so * .7); }
+        ${low ? 'if (!pn && t != 3.) cRough = t == 1. || t == 5. ? .55 : t == 4. || t == 8. ? .25 : .7;' : `
         float fine = clamp(1. - px * 460., 0., 1.), a = n3(p * 42.);
         if (t == 1.) { float pore = n3(p * 620.) * fine; cBump = pore * .00022 + a * .0003; cRough = .52 + pore * .16; c *= .93 + .14 * a; c.r *= 1.03; }
         else if (t == 2.) { float st = n3(vec3(normalize(vB.xz + vec2(.0001, .012)) * (vB.y > 1.35 ? 46. : 20.), vB.y * 30.).xzy + n3(p * 60.) * .8); cBump = st * .0011 * clamp(1. - px * 130., 0., 1.); c *= .58 + .85 * st; cRough = .56; }
-        else if (t == 3.) { float g = n3(p * 230.); cBump = g * .0005 * fine; cRough = .42 + .25 * a; c *= .86 + .28 * a; }
+        else if (t == 3.) { cBump = a * .0004; }
         else if (t == 4.) { cRough = .28 + .2 * a; cMetal = .75; }
         else if (t == 5.) { float v = 1. - abs(2. * n3(p * 30. + a) - 1.); v = smoothstep(.86, 1., v); float g = n3(p * 150.); c = mix(c, c * vec3(.5, .34, .46), v * .42); c *= .74 + .5 * a; cBump = g * .0011 ; cRough = .52 + .3 * g; }
         else if (t == 8.) { cRough = .08; }
         else if (t == 9.) { float g = n3(p * vec3(60., 110., 60.)); c *= .55 + .85 * g; cBump = g * .0035; cRough = .7; }
-        else { vec3 w = p * 1150.; float wv = (sin(w.x + w.y) * sin(w.y - w.z) * .5 + .5) * fine; cBump = wv * .0003 + n3(p * vec3(26., 34., 26.)) * .0028; c *= .9 + .12 * wv + .1 * a; cRough = .93;
+        else { cBump = n3(p * vec3(26., 34., 26.)) * .0028;
           if (t == 7.) { vec3 g = abs(fract(p * vec3(13., 13., 13.)) - .5); float lx = step(.36, g.x), ly = step(.36, g.y); c *= 1. - .42 * lx - .38 * ly; c = mix(c, vec3(.62, .55, .4), step(.47, g.x) * .55 + step(.47, g.y) * .55); }
           if (t == 6.) { float d = n3(p * 13.) * .65 + a * .35; c *= mix(vec3(.45, .39, .33), vec3(1.), smoothstep(.3, .62, d)); c = mix(c, vec3(.05, .006, .006), smoothstep(.7, .86, n3(p * 11. + 4.) * .7 + a * .3) * .85); } }`}
         diffuseColor.rgb = c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = cMetal;')
-      .replace('#include <normal_fragment_maps>', low ? '' : `{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = smoothstep(.06, .35, abs(dot(normal, normalize(vViewPosition)))) * sign(dt) * (clamp(dFdx(cBump), -.002, .002) * r1 + clamp(dFdy(cBump), -.002, .002) * r2); normal = normalize(abs(dt) * normal - gr); }`)
+      .replace('#include <normal_fragment_maps>', `if (pU > .5) { vec3 na = dobra(normal, pA, qA, -vViewPosition); ${low ? 'normal = na;' : 'normal = normalize(mix(dobra(normal, pB, qB, -vViewPosition), na, pW));'} }` + (low ? '' : `{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = smoothstep(.06, .35, abs(dot(normal, normalize(vViewPosition)))) * sign(dt) * (clamp(dFdx(cBump), -.002, .002) * r1 + clamp(dFdy(cBump), -.002, .002) * r2); normal = normalize(abs(dt) * normal - gr); }`))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0); totalEmissiveRadiance += diffuseColor.rgb * vGlow + uRim * fr * 0.13 + diffuseColor.rgb * 0.045; if (floor(vMt + .5) == 1.) totalEmissiveRadiance += diffuseColor.rgb * vec3(.05, .012, .006);');
   };
   return m;

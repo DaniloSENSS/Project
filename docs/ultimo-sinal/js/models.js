@@ -13,12 +13,6 @@ function canvasTex(w, h, draw, srgb = true) {
 function speckle(g, w, h, n, a, sz = 2) { for (let i = 0; i < n; i++) { const v = Math.random() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * a})`; const s = 1 + Math.random() * sz; g.fillRect(Math.random() * w, Math.random() * h, s, s); } }
 function stains(g, w, h, n, c, a) { for (let i = 0; i < n; i++) { const x = Math.random() * w, y = Math.random() * h, r = 10 + Math.random() * w * 0.2; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }
 const TX = {
-  asphalt: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#8b8d90'; g.fillRect(0, 0, w, h); stains(g, w, h, 14, '30,30,34', 0.3); speckle(g, w, h, 5200, 0.3); g.strokeStyle = 'rgba(20,20,24,.55)'; for (let i = 0; i < 4; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += rnd(-22, 22), y += rnd(-22, 22)); g.stroke(); } }),
-  concrete: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b4b2ac'; g.fillRect(0, 0, w, h); stains(g, w, h, 12, '70,64,56', 0.26); speckle(g, w, h, 2600, 0.16); g.fillStyle = 'rgba(40,36,30,.45)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }),
-  tile: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6d6a64'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 200 + Math.random() * 40 | 0; g.fillStyle = `rgb(${v},${v},${v - 4})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 3); } stains(g, w, h, 9, '60,48,34', 0.3); }),
-  brick: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6e675f'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -1; x < 5; x++) { const v = 150 + Math.random() * 70 | 0; g.fillStyle = `rgb(${v},${v * 0.72 | 0},${v * 0.6 | 0})`; g.fillRect(x * 64 + (y % 2) * 32 + 1, y * 16 + 1, 62, 14); } stains(g, w, h, 9, '30,26,24', 0.35); speckle(g, w, h, 1600, 0.2); }),
-  wood: () => canvasTex(256, 256, (g, w, h) => { for (let x = 0; x < 8; x++) { const v = 160 + Math.random() * 50 | 0; g.fillStyle = `rgb(${v},${v * 0.76 | 0},${v * 0.54 | 0})`; g.fillRect(x * 32, 0, 31, h); g.fillStyle = 'rgba(40,24,12,.6)'; g.fillRect(x * 32 + 31, 0, 1, h); for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(60,36,18,.22)'; g.fillRect(x * 32 + Math.random() * 30, 0, 1, h); } } stains(g, w, h, 6, '30,20,12', 0.3); }),
-  metal: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b9bcc0'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 3, 0, 3, h); } stains(g, w, h, 10, '104,52,22', 0.35); speckle(g, w, h, 900, 0.2); }),
   flesh: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#9a5a55'; g.fillRect(0, 0, w, h); stains(g, w, h, 26, '40,8,14', 0.6); stains(g, w, h, 16, '216,150,130', 0.3); g.lineWidth = 2; for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(${40 + Math.random() * 40 | 0},10,34,.6)`; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 8; k++) g.lineTo(x += rnd(-26, 26), y += rnd(-26, 26)); g.stroke(); } }),
   hazard: () => canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d9b02c'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a18'; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * 32, 64); g.lineTo(i * 32 + 16, 64); g.lineTo(i * 32 + 80, 0); g.lineTo(i * 32 + 64, 0); g.fill(); } }),
 };
@@ -37,9 +31,9 @@ function initMaterials() {
   for (const k in TX) TX[k] = TX[k]();
   const f = facadeTex(); Mat.facadeMaps = f;
   Mat.plain = std(null, 1); Mat.gloss = std(null, 1, { roughness: 0.35, metalness: 0.25 });
-  Mat.asphalt = std(TX.asphalt, 5, { roughness: 0.62, metalness: 0.08 }); Mat.concrete = std(TX.concrete, 3); Mat.tile = std(TX.tile, 2.4, { roughness: 0.42 });
-  Mat.brick = std(TX.brick, 2.4); Mat.wood = std(TX.wood, 2.2); Mat.metal = std(TX.metal, 2, { roughness: 0.5, metalness: 0.45 }); Mat.flesh = std(TX.flesh, 2.2, { roughness: 0.38 }); Mat.hazard = std(TX.hazard, 1);
-  Mat.facade = std(f.a, 24, { emissiveMap: f.few, emissive: 0xffffff, emissiveIntensity: 0.9 });
+  for (const k in SURF) Mat[k] = superficie(SURF[k]);
+  Mat.flesh = std(TX.flesh, 2.2, { roughness: 0.38 }); Mat.hazard = std(TX.hazard, 1);
+  Mat.facade = superficie(SURF.plaster, { fachada: f.a, extra: { emissiveMap: f.few, emissive: 0xffffff, emissiveIntensity: 0.9 } });
   Mat.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); Mat.glow.uvs = 1;
   Mat.glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d0, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3, depthWrite: false }); Mat.glass.uvs = 1;
   Mat.char = charMaterial();
@@ -49,12 +43,12 @@ function initMaterials() {
 
 // ---------- acumulador de geometria ----------
 class Geo {
-  constructor(skin) { this.p = []; this.n = []; this.c = []; this.u = []; this.skin = skin; if (skin) { this.g = []; this.si = []; this.sw = []; } }
-  v(x, y, z, nx, ny, nz, c, u = 0, w = 0, g = 0, b = null) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); if (this.skin) { this.g.push(g); if (b && b.length > 2) { this.si.push(b[0], b[2], 0, 0); this.sw.push(b[1], b[3], 0, 0); } else { this.si.push(b ? b[0] : 0, 0, 0, 0); this.sw.push(1, 0, 0, 0); } } else this.u.push(u, w); }
+  constructor(skin) { this.p = []; this.n = []; this.c = []; this.u = []; this.skin = skin; if (skin) { this.g = []; this.si = []; this.sw = []; } else { this.l = []; this.q = null; } }
+  v(x, y, z, nx, ny, nz, c, u = 0, w = 0, g = 0, b = null) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); if (this.skin) { this.g.push(g); if (b && b.length > 2) { this.si.push(b[0], b[2], 0, 0); this.sw.push(b[1], b[3], 0, 0); } else { this.si.push(b ? b[0] : 0, 0, 0, 0); this.sw.push(1, 0, 0, 0); } } else { this.u.push(u, w); const q = this.q; if (q) this.l.push(q[0], q[1], q[2], q[3]); else this.l.push(0, 0, 0, 0); } }
   build() {
     const G = new THREE.BufferGeometry(), f = (a, s) => new THREE.Float32BufferAttribute(a, s);
     G.setAttribute('position', f(this.p, 3)); G.setAttribute('normal', f(this.n, 3)); G.setAttribute('color', f(this.c, 3));
-    if (this.skin) { G.setAttribute('glow', f(this.g, 1)); G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); G.setAttribute('skinWeight', f(this.sw, 4)); } else G.setAttribute('uv', f(this.u, 2));
+    if (this.skin) { G.setAttribute('glow', f(this.g, 1)); G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); G.setAttribute('skinWeight', f(this.sw, 4)); } else { G.setAttribute('uv', f(this.u, 2)); G.setAttribute('lo', f(this.l, 4)); }
     return G;
   }
   // anéis elípticos empilhados: [y, rx, rz, cor, ossos, x, z, brilho]
@@ -71,23 +65,25 @@ class Geo {
   ball(x, y, z, rx, ry, rz, c, b, g = 0, seg = 9, n = 6) { const r = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; r.push([y + Math.sin(a) * ry, Math.max(1e-3, Math.cos(a) * rx), Math.max(1e-3, Math.cos(a) * rz), c, b, x, z, g]); } this.loft(r, seg); }
   // caixa com UV em metros; ry gira, tilt inclina em x
   box(cx, y0, cz, w, h, d, c, o = {}) {
-    const s = o.uv || 1, ry = o.ry || 0, C = Math.cos(ry), S = Math.sin(ry), T = o.rx || 0, ct = Math.cos(T), st = Math.sin(T), ao = o.ao === undefined ? 0.74 : o.ao, tw = o.top || 1;
+    const s = o.uv || this.tam || 1, ry = o.ry || 0, C = Math.cos(ry), S = Math.sin(ry), T = o.rx || 0, ct = Math.cos(T), st = Math.sin(T), ao = o.ao === undefined ? 0.74 : o.ao, tw = o.top || 1;
     const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     for (const [nx, ny, nz] of F) {
       if (ny === -1 && !o.bottom) continue;
       const Q = nx ? [[nx, -1, nx], [nx, -1, -nx], [nx, 1, -nx], [nx, 1, nx]] : ny ? [[-1, ny, ny], [1, ny, ny], [1, ny, -ny], [-1, ny, -ny]] : [[-nz, -1, nz], [nz, -1, nz], [nz, 1, nz], [-nz, 1, nz]];
+      const fw = nx ? d : w, fh = ny ? d : h, veio = this.veio, vira = veio && fw > fh, fina = veio && Math.min(fw, fh) < 0.15, tab = fina ? (Math.floor(hash2(cx * 7 + nx, cz * 7 + y0 * 5 + ny) * 14) + 0.5) / 14 : 0;
       const P = Q.map(([a, b, e]) => {
         const k = b > 0 ? tw : 1; let x = a * w / 2 * k, y = b * h / 2, z = e * d / 2 * k;
-        const uu = nx ? z + cz : x + cx, vv = ny ? z + cz : y + y0 + h / 2; const y2 = y * ct - z * st, z2 = y * st + z * ct; y = y2; z = z2;
-        const c2 = b < 0 ? mulc(c, ao) : c; return [cx + x * C + z * S, y0 + h / 2 + y, cz - x * S + z * C, uu / s, vv / s, c2];
+        let uu = nx ? z + cz : x + cx, vv = ny ? z + cz : y + y0 + h / 2; const la = (nx ? e : a) * fw / 2, lb = (ny ? e : b) * fh / 2; if (fina) { if (vira) vv = tab * s + lb; else uu = tab * s + la; } if (vira) { const t = uu; uu = vv; vv = t; } // o veio da madeira segue o lado comprido
+         const y2 = y * ct - z * st, z2 = y * st + z * ct; y = y2; z = z2;
+        const c2 = b < 0 ? mulc(c, ao) : c; return [cx + x * C + z * S, y0 + h / 2 + y, cz - x * S + z * C, uu / s, vv / s, c2, [la + fw / 2, lb + fh / 2, fw, fh]];
       });
       const ny2 = ny * ct - nz * st, nz2 = ny * st + nz * ct, N = [nx * C + nz2 * S, ny2, -nx * S + nz2 * C];
-      for (const i of [0, 1, 2, 0, 2, 3]) { const q = P[i]; this.v(q[0], q[1], q[2], N[0], N[1], N[2], q[5], q[3], q[4], o.g || 0, o.b); }
+      for (const i of [0, 1, 2, 0, 2, 3]) { const q = P[i]; this.q = q[6]; this.v(q[0], q[1], q[2], N[0], N[1], N[2], q[5], q[3], q[4], o.g || 0, o.b); } this.q = null;
     }
   }
-  quad(a, b, c, d, n, cl, uv, cl2 = cl) { const P = [a, b, c, d]; for (const i of [0, 1, 2, 0, 2, 3]) this.v(P[i][0], P[i][1], P[i][2], n[0], n[1], n[2], i > 1 ? cl2 : cl, uv[i][0], uv[i][1]); }
+  quad(a, b, c, d, n, cl, uv, cl2 = cl, lo) { const P = [a, b, c, d]; for (const i of [0, 1, 2, 0, 2, 3]) { this.q = lo ? lo[i] : null; this.v(P[i][0], P[i][1], P[i][2], n[0], n[1], n[2], i > 1 ? cl2 : cl, uv[i][0], uv[i][1]); } this.q = null; }
   // geometria qualquer do three transformada
-  add(geo, c, m) { const g = geo.index ? geo.toNonIndexed() : geo; if (m) g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) this.v(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), c, u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
+  add(geo, c, m, us = 1, vs = 1) { const g = geo.index ? geo.toNonIndexed() : geo; if (m) g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) this.v(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), c, u ? u.getX(i) * us : 0, u ? u.getY(i) * vs : 0); }
 }
 const MX = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(s, s, s));
 

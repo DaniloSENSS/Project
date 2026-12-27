@@ -1,8 +1,9 @@
 // Service worker: guarda o jogo para funcionar offline depois da primeira visita
-const CACHE = 'ultimo-sinal-v4';
+const CACHE = 'ultimo-sinal-v5';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three-0.160.0.min.js',
   'vendor/barlow-latin-400-normal.woff2', 'vendor/barlow-latin-500-normal.woff2', 'vendor/barlow-latin-600-normal.woff2', 'vendor/barlow-condensed-latin-700-normal.woff2', 'vendor/barlow-condensed-latin-800-normal.woff2',
-  'js/util.js', 'js/audio.js', 'js/models.js', 'js/people.js', 'js/world.js', 'js/game.js', 'js/ui.js', 'js/levels.js', 'js/story.js', 'js/main.js'];
+  'js/util.js', 'js/audio.js', 'js/materials.js', 'js/models.js', 'js/people.js', 'js/world.js', 'js/game.js', 'js/ui.js', 'js/levels.js', 'js/story.js', 'js/main.js',
+  ...['parede', 'concreto', 'asfalto', 'piso', 'tijolo', 'madeira', 'pedra', 'metal', 'chapa', 'roupa', 'couro'].flatMap((n) => [`tex/${n}_cor.webp`, `tex/${n}_relevo.jpg`, `tex/${n}_brilho.jpg`])];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 // o endereço é dividido com o jogo do Joaquim: só apaga os caches antigos deste jogo
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ultimo-sinal-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

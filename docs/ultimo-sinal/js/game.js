@@ -127,7 +127,7 @@ const Game = {
     if (r >= 9) for (const f of this.foes) if (!f.dead && f.def.human && dist2(x, z, f.pos.x, f.pos.z) < r) f.hear(x, z, r);
   },
   gate(at, horiz, w = 4, hp = 220, label = 'barricada') { // barricada destrutível e reparável
-    const p = this.pt(at), L = this.L, g = { x: p.x, z: p.z, hp, max: hp, label }; g.box = L.solid(p.x, p.z, horiz ? w : 0.5, horiz ? 0.5 : w, 2.2, { gate: g }); g.m = L.mesh('wood', (G) => { for (let i = 0; i < 6; i++) G.box(horiz ? 0 : 0, 0.15 + i * 0.36, 0, horiz ? w : 0.12, 0.26, horiz ? 0.12 : w, mulc(col('#a8845a'), 0.75 + hash2(i, w) * 0.4), { uv: 2, bottom: 1, ry: (hash2(i, 4) - 0.5) * 0.04 }); for (const s of [-0.4, 0, 0.4]) G.box(horiz ? s * w : 0.1, 0, horiz ? 0.1 : s * w, 0.18, 2.3, 0.14, col('#7c5d3a'), { uv: 2 }); }); g.m.position.set(p.x, L.h(p.x, p.z), p.z);
+    const p = this.pt(at), L = this.L, g = { x: p.x, z: p.z, hp, max: hp, label }; g.box = L.solid(p.x, p.z, horiz ? w : 0.5, horiz ? 0.5 : w, 2.2, { gate: g }); g.m = L.mesh('wood', (G) => { for (let i = 0; i < 6; i++) G.box(horiz ? 0 : 0, 0.15 + i * 0.36, 0, horiz ? w : 0.12, 0.26, horiz ? 0.12 : w, mulc(col('#a8845a'), 0.75 + hash2(i, w) * 0.4), { uv: 2, bottom: 1, ry: (hash2(i, 4) - 0.5) * 0.04 }); for (const s of [-0.4, 0, 0.4]) G.box(horiz ? s * w : 0.1, 0, horiz ? 0.1 : s * w, 0.18, 2.3, 0.14, col('#7c5d3a'), {}); }); g.m.position.set(p.x, L.h(p.x, p.z), p.z);
     g.hit = (d) => { if (!g.box.on) return; g.hp -= d; Au.play('bang', g.x, g.z); this.fx.burst(g.x, 1.2, g.z, 5, '#a8845a', 2); if (g.hp <= 0) { g.box.on = false; g.m.visible = false; Au.play('boom', g.x, g.z); UI.toast(`Uma ${label} caiu!`); } }; 
     this.addUse({ at: p, r: 2.3, label: `Consertar ${label}`, hold: 1.6, when: () => g.hp < g.max * 0.85, act: 'type', fn: () => { g.hp = Math.min(g.max, g.hp + g.max * 0.5); g.box.on = true; g.m.visible = true; Au.play('clank'); this.noise(g.x, g.z, 6); } });
     (L.gates = L.gates || []).push(g); return g;
@@ -140,6 +140,7 @@ const Game = {
     const L = this.L; if (!L) { Input.end(); return; }
     if (Input.hit.pause && ['play', 'talk', 'cine'].includes(this.state)) { UI.pause(); }
     this.avg = lerp(this.avg, dt * 1000, 0.03); if (this.state === 'play' && this.avg > 30 && this.pr > 0.7 && !this.manual) { this.pr = Math.max(0.7, this.pr * 0.88); this.avg = 18; this.resize(); }
+    else if (this.state === 'play' && this.avg > 32 && !this.manual && !LEVE.value) { LEVE.value = 1; this.avg = 18; } // último recurso: materiais sem relevo
     if (this.state !== 'pause' && this.state !== 'choice') {
       this.time += dt; const g = dt * this.slow;
       if (this.state === 'play') { this.run.time += dt; this.update(g); }

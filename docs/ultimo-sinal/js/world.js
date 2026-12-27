@@ -11,7 +11,8 @@ class Level {
     for (let r = 0; r < this.H; r++) for (let c = 0; c < this.W; c++) { const ch = this.map[r][c]; this.wall[r * this.W + c] = ch === '#' ? 1 : ch === 'W' ? 2 : ch === ' ' ? 3 : 0; if (!'#W .,'.includes(ch)) (this.at[ch] = this.at[ch] || []).push({ x: c * 2 + 1, z: r * 2 + 1 }); }
     this.build();
   }
-  g(m) { return this.geos[m] || (this.geos[m] = new Geo()); }
+  geo(m) { const g = new Geo(); g.tam = Mat[m] && Mat[m].uvs; g.veio = m === 'wood'; return g; }
+  g(m) { return this.geos[m] || (this.geos[m] = this.geo(m)); }
   cellWall(c, r) { return c < 0 || r < 0 || c >= this.W || r >= this.H ? 1 : this.wall[r * this.W + c]; }
   wallTop(c, r) { const w = this.cellWall(c, r); if (!w || w === 3) return -9; if (w === 2) return this.def.lowH || 4.2; return this.def.outdoor ? 7 + Math.floor(hash2((c / 5) | 0, (r / 5 | 0) + (this.def.seed || 1)) * 7) * 3 : this.def.wallTopY || this.wallH; }
   height(x, z) { return this.h(x, z); }
@@ -26,8 +27,8 @@ class Level {
         const ramp = Math.max(...y) - Math.min(...y) > 0.1, n = ramp ? new V3(x + 2 - x, y[1] - y[0], 0).cross(new V3(0, y[0] - y[3], 2)).normalize().negate() : { x: 0, y: 1, z: 0 };
         if (ramp) { // degraus
           const alongX = Math.abs(y[1] - y[0]) > Math.abs(y[3] - y[0]), n2 = 5; for (let i = 0; i < n2; i++) { const t0 = i / n2, a = alongX ? this.h(x + t0 * 2 + 0.2, z + 1) : this.h(x + 1, z + t0 * 2 + 0.2); if (alongX) this.g(m).box(x + t0 * 2 + 0.2, a - 1.2, z + 1, 0.4, 1.2, 2, mulc(cc, 0.86 + (i % 2) * 0.2), { uv: s }); else this.g(m).box(x + 1, a - 1.2, z + t0 * 2 + 0.2, 2, 1.2, 0.4, mulc(cc, 0.86 + (i % 2) * 0.2), { uv: s }); }
-        } else this.g(m).quad([x, y[0], z + 2], [x + 2, y[1], z + 2], [x + 2, y[2], z], [x, y[3], z], [n.x, n.y, n.z], cc, [[x / s, (z + 2) / s], [(x + 2) / s, (z + 2) / s], [(x + 2) / s, z / s], [x / s, z / s]]);
-        if (d.ceil && !(d.noCeil && d.noCeil(r, c))) { const cy = typeof d.ceil === 'function' ? d.ceil(x + 1, z + 1) : d.ceil; const s2 = 3; this.g('concrete').quad([x, cy, z], [x + 2, cy, z], [x + 2, cy, z + 2], [x, cy, z + 2], [0, -1, 0], ceilG, [[x / s2, z / s2], [(x + 2) / s2, z / s2], [(x + 2) / s2, (z + 2) / s2], [x / s2, (z + 2) / s2]]); }
+        } else this.g(m).quad([x, y[0], z + 2], [x + 2, y[1], z + 2], [x + 2, y[2], z], [x, y[3], z], [n.x, n.y, n.z], cc, [[x / s, (z + 2) / s], [(x + 2) / s, (z + 2) / s], [(x + 2) / s, z / s], [x / s, z / s]], cc, [[0, 1], [1, 1], [1, 0], [0, 0]].map(([a, b]) => [0, [this.cellWall(c + a - 1, r + b - 1), this.cellWall(c + a, r + b - 1), this.cellWall(c + a - 1, r + b), this.cellWall(c + a, r + b)].some((q) => q === 1 || q === 2) ? 1 : 0, -2, 0]));
+        if (d.ceil && !(d.noCeil && d.noCeil(r, c))) { const cy = typeof d.ceil === 'function' ? d.ceil(x + 1, z + 1) : d.ceil; const s2 = Mat.concrete.uvs; this.g('concrete').quad([x, cy, z], [x + 2, cy, z], [x + 2, cy, z + 2], [x, cy, z + 2], [0, -1, 0], ceilG, [[x / s2, z / s2], [(x + 2) / s2, z / s2], [(x + 2) / s2, (z + 2) / s2], [x / s2, (z + 2) / s2]]); }
         // desnível entre células de piso
         for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!this.cellWall(c + dx, r + dz)) { const a = this.h(x + 1 + dx * 0.98, z + 1 + dz * 0.98), b = this.h(x + 1 + dx * 1.02, z + 1 + dz * 1.02); if (a - b > 0.3) this.face(x, z, dx, dz, b, a, 'concrete', col('#8a8680'), col('#d8b13a')); }
       } else if (w !== 3) {
@@ -36,7 +37,7 @@ class Level {
           const nw = this.cellWall(c + dx, r + dz), nt = nw && nw !== 3 ? this.wallTop(c + dx, r + dz) : null; if (c + dx < 0 || r + dz < 0 || c + dx >= W || r + dz >= H) continue;
           const f = nt === null ? (d.wallBase === undefined ? -0.1 : d.wallBase) : nt; if (f >= top) continue;
           const ox = dx, oz = dz;
-          if (nt === null && !d.outdoor && d.wainsCol && !low) { const wy = (d.wainsH || 1.3) + this.h(x + 1 + dx * 1.1, z + 1 + dz * 1.1); this.face(x, z, ox, oz, f, wy, m, mulc(col(d.wainsCol), 0.7), col(d.wainsCol)); this.face(x, z, ox, oz, wy, top, m, base, mulc(base, 0.8)); }
+          if (nt === null && !d.outdoor && d.wainsCol && !low) { const wy = (d.wainsH || 1.3) + this.h(x + 1 + dx * 1.1, z + 1 + dz * 1.1); this.face(x, z, ox, oz, f, wy, m, mulc(col(d.wainsCol), 0.7), col(d.wainsCol), top); this.face(x, z, ox, oz, wy, top, m, base, mulc(base, 0.8), top); }
           else this.face(x, z, ox, oz, f, top, m, mulc(base, nt === null ? 0.6 : 1), base);
           if (nt === null) { const by = this.h(x + 1 + dx * 1.1, z + 1 + dz * 1.1); this.g('plain').box(x + 1 + dx * 1.03, by, z + 1 + dz * 1.03, dx ? 0.06 : 2, d.outdoor ? 0.5 : 0.14, dx ? 2 : 0.06, d.outdoor ? col('#4a4642') : col('#2c2b2a')); if (low) this.g('plain').box(x + 1, top, z + 1, 2.1, 0.12, 2.1, col('#5b564e')); }
         }
@@ -47,12 +48,12 @@ class Level {
     if (d.build) d.build(this);
     this.finish(); this.lights(); this.sky(); this.navBuild();
   }
-  face(x, z, dx, dz, y0, y1, m, c0, c1) {
+  face(x, z, dx, dz, y0, y1, m, c0, c1, topo = y1) {
     const s = Mat[m].uvs, px = x + 1 + dx, pz = z + 1 + dz, tx = -dz, tz = dx; // tangente
     const a = [px + tx * -1, y0, pz + tz * -1], b = [px + tx, y0, pz + tz], u0 = (dx ? a[2] : a[0]) / s, u1 = (dx ? b[2] : b[0]) / s;
     if ((dx && dx > 0) || dz < 0) { } // orientação tratada abaixo
-    const A = [b[0], y0, b[2]], B = [a[0], y0, a[2]], C = [a[0], y1, a[2]], D = [b[0], y1, b[2]];
-    this.g(m).quad(A, B, C, D, [dx, 0, dz], c0, [[u1, y0 / s], [u0, y0 / s], [u0, y1 / s], [u1, y1 / s]], c1);
+    const ch = this.h(x + 1 + dx * 1.1, z + 1 + dz * 1.1); const A = [b[0], y0, b[2]], B = [a[0], y0, a[2]], C = [a[0], y1, a[2]], D = [b[0], y1, b[2]];
+    this.g(m).quad(A, B, C, D, [dx, 0, dz], c0, [[u1, y0 / s], [u0, y0 / s], [u0, y1 / s], [u1, y1 / s]], c1, [y0, y0, y1, y1].map((y) => [0, y - ch, -1, topo - y]));
   }
   finish() { for (const m in this.geos) { const me = new THREE.Mesh(this.geos[m].build(), Mat[m]); me.receiveShadow = m !== 'glow'; me.castShadow = m !== 'glow' && m !== 'glass'; me.geometry.computeBoundingSphere(); this.scene.add(me); this['mesh_' + m] = me; } this.geos = {}; }
   // colisor em caixa
@@ -62,12 +63,12 @@ class Level {
   }
   // peças giradas em torno de um centro
   part(cx, cz, ry = 0, y = this.h(cx, cz)) { const C = Math.cos(ry), S = Math.sin(ry); return (m, x, y0, z, w, h, d, c, o = {}) => this.g(m).box(cx + x * C + z * S, y + y0, cz - x * S + z * C, w, h, d, typeof c === 'string' ? col(c) : c, Object.assign({ uv: Mat[m].uvs }, o, { ry: ry + (o.ry || 0) })); }
-  cyl(m, x, y, z, r, h, c, o = {}) { this.g(m).add(new THREE.CylinderGeometry(o.r2 === undefined ? r : o.r2, r, h, o.seg || 12), col(c), MX(x, y + (o.lie ? 0 : h / 2), z, o.rx || 0, o.ry || 0, o.rz || 0)); }
+  cyl(m, x, y, z, r, h, c, o = {}) { this.g(m).add(new THREE.CylinderGeometry(o.r2 === undefined ? r : o.r2, r, h, o.seg || 12), col(c), MX(x, y + (o.lie ? 0 : h / 2), z, o.rx || 0, o.ry || 0, o.rz || 0), Math.max(1, Math.round(TAU * r / Mat[m].uvs * 4)) / 4, h / Mat[m].uvs); }
   lamp(x, y, z, c = '#ffd9a0', i = 30, dist = 14, o = {}) {
     const L = Object.assign({ x, y, z, c: new THREE.Color(c), i, dist, on: true, f: 1 }, o); this.lamps.push(L);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Mat.sprite, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55, fog: true })); s.position.set(x, y, z); s.scale.setScalar(o.halo === undefined ? 1.6 : o.halo); this.scene.add(s); L.s = s; return L;
   }
-  mesh(m, fn) { const g = new Geo(); fn(g); const me = new THREE.Mesh(g.build(), Mat[m]); me.castShadow = me.receiveShadow = true; this.scene.add(me); return me; }
+  mesh(m, fn) { const g = this.geo(m); fn(g); const me = new THREE.Mesh(g.build(), Mat[m]); me.castShadow = me.receiveShadow = true; this.scene.add(me); return me; }
   lights() {
     const d = this.def, s = this.scene, h = d.hemi || ['#8aa0c0', '#3a3430', 0.5]; s.add(this.hemi = new THREE.HemisphereLight(h[0], h[1], h[2] * 1.9));
     const f = d.fog || ['#0b0f16', 0.03]; s.fog = new THREE.FogExp2(f[0], f[1]); s.background = new THREE.Color(f[0]); Mat.rim.value.set(d.rim || '#6688aa');
@@ -163,7 +164,7 @@ const PROPS = {
   l: (L, x, z) => streetLamp(L, x, z, hash2(x, z + 2) > 0.3, L.def.lampCol), o: fireBarrel,
   t: (L, x, z) => { const p = L.part(x, z); p('gloss', 0, 0, 0, 0.5, 1.05, 1.5, '#8d9296'); p('glow', 0, 1.05, 0.4, 0.2, 0.03, 0.2, '#e0452f', { ao: 1 }); p('gloss', 0.7, 0.8, 0, 0.9, 0.05, 0.05, '#c0c4c8'); L.solid(x, z, 0.6, 1.5, 1.1); },
   b: (L, x, z) => { const p = L.part(x, z); p('wood', 0, 0.42, 0, 1.7, 0.07, 0.5, '#9a7a56', { bottom: 1 }); p('wood', 0, 0.62, -0.25, 1.7, 0.4, 0.06, '#9a7a56'); for (const s of [1, -1]) p('metal', s * 0.7, 0, 0, 0.07, 0.42, 0.46, '#3a3c40'); L.solid(x, z, 1.7, 0.55, 0.6); },
-  p: (L, x, z) => { const top = ceilY(L, x, z), y = L.h(x, z); L.g(L.def.pillarMat || 'tile').box(x, y, z, 0.9, top - y, 0.9, col(L.def.pillarCol || '#9fb0ac'), { uv: 2.4 }); L.g('plain').box(x, y + 1.6, z, 0.94, 0.34, 0.94, col(L.def.accent || '#b7472f'), { ao: 1 }); L.solid(x, z, 0.92, 0.92, 9); },
+  p: (L, x, z) => { const top = ceilY(L, x, z), y = L.h(x, z); L.g(L.def.pillarMat || 'tile').box(x, y, z, 0.9, top - y, 0.9, col(L.def.pillarCol || '#9fb0ac'), {}); L.g('plain').box(x, y + 1.6, z, 0.94, 0.34, 0.94, col(L.def.accent || '#b7472f'), { ao: 1 }); L.solid(x, z, 0.92, 0.92, 9); },
   k: (L, x, z) => { const p = L.part(x, z, (L.rng() - 0.5) * 0.3); p('wood', 0, 0, 0, 1.3, 1.1, 1.3, '#a98a5e'); p('wood', 0.02, 1.1, 0.05, 0.95, 0.8, 0.95, '#94744c', { ry: 0.3 }); L.solid(x, z, 1.5, 1.5, 1.9); },
   j: (L, x, z) => { const p = L.part(x, z, (L.rng() - 0.5) * 0.2); p('concrete', 0, 0, 0, 1.9, 0.5, 0.7, '#a8a49c'); p('concrete', 0, 0.4, 0, 1.9, 0.6, 0.34, '#a8a49c'); p('hazard', 0, 0.62, 0.175, 1.9, 0.2, 0.02, '#ffffff', { ao: 1 }); L.solid(x, z, 1.95, 0.75, 1); },
   y: (L, x, z) => { const p = L.part(x, z); p('concrete', 0, 0, 0, 2, 1.1, 0.8, '#8f8d80'); p('concrete', 0, 1.1, 0, 2, 0.35, 0.6, '#7d7a60'); L.solid(x, z, 2, 0.9, 1.6); },
