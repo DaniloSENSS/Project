@@ -131,6 +131,18 @@ const VIRA = [
   { t: 99, y: 0.86, z: 0.66, ik: 1, H: [0.1], S: [0.3], C: [0.25], N: [-0.4], AL: [-0.6, 0, 0.2], AR: [-0.6, 0, -0.2], FL: [-0.7], FR: [-0.7] },
 ];
 
+// ---------- contato do corpo com o cenário ----------
+// pontos mais salientes da malha em cada osso, tirados da própria geometria
+const GRUPO = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4], ACIMA = new V3(0, 1, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new V3(), vb = new V3(), vc = new V3(), vn = new V3();
+const DIRS = []; for (let i = 0; i < 22; i++) { const y = 1 - (i + 0.5) / 11, r = Math.sqrt(1 - y * y), a = i * 2.39996; DIRS.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+function pontosDe(g) {
+  if (g.userData.pts) return g.userData.pts; const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, best = {};
+  for (let i = 0; i < P.count; i++) { let b = I.getX(i), w = W.getX(i); if (W.getY(i) > w) { b = I.getY(i); w = W.getY(i); } if (w < 0.6) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), B = best[b] || (best[b] = DIRS.map(() => [-1e9, 0])); for (let k = 0; k < 22; k++) { const d = DIRS[k], v = x * d[0] + y * d[1] + z * d[2]; if (v > B[k][0]) { B[k][0] = v; B[k][1] = i; } } }
+  const out = []; for (const b in best) { let a = +b, up = a; while (up > 11) up = BONES[up][0]; for (const i of new Set(best[b].map((q) => q[1]))) out.push({ b: a, j: up, g: GRUPO[up], x: P.getX(i) - BONES[a][1], y: P.getY(i) - BONES[a][2], z: P.getZ(i) - BONES[a][3], w: new V3() }); }
+  return g.userData.pts = out;
+}
+const DEITA = { dead: 1, lie: 1, vira: 1, floor: 1 }, SOLTO = { dead: 1, vira: 1, floor: 1, lie: 1, crawl: 1 };
+
 class Char {
   constructor(look, o = {}) {
     this.look = look; const near = humanGeo(look, Q.low || (look.infected && !look.hd) || look.extra ? 0.6 : 1), g = near, bones = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const P = p < 0 ? [0, 0, 0, 0] : BONES[p]; b.position.set(x - P[1], y - P[2], z - P[3]); b.rotation.order = 'YXZ'; return b; });
@@ -215,7 +227,7 @@ class Char {
       case 'dead': {
         k = 24; this.fd += dt; const q = clamp(this.fd / 0.95), fdir = this.fallDir || -1.55, a = smooth(q / 0.42), b0 = clamp((q - 0.3) / 0.5), b = b0 * b0, bo = q > 0.8 ? Math.sin((q - 0.8) / 0.2 * Math.PI) * 0.035 : 0, lim = a * (1 - b), fr = fdir > 0 ? 1 : 0;
         T[36] = lerp(lerp(0.95, 0.6, a), 0.13, b) + bo; T[41] = -Math.sign(fdir) * 0.22 * lim; s(J.H, fdir * b - 0.1 * lim, M * 0.35 * a, 0.06 * b); s(J.S, 0.4 * lim + 0.04 * b, M * 0.12 * b); s(J.C, 0.3 * lim, M * 0.16 * b); s(J.N, 0.55 * lim + (fr ? -0.12 : 0.1) * b, M * 0.75 * b, 0.2 * lim);
-        s(J.AL, lerp(-0.7 * a, fr ? -2.3 : -0.4, b), 0, lerp(0.35 * a, fr ? 0.5 : 1.0, b)); s(J.AR, lerp(-0.5 * a, fr ? -0.3 : 0.3, b), 0, -lerp(0.4 * a, 0.6, b)); s(J.FL, -0.4 - 0.5 * lim); s(J.FR, -0.2 - 0.5 * lim);
+        s(J.AL, lerp(-0.7 * a, fr ? -2.3 : 0.12, b), 0, lerp(0.35 * a, fr ? 0.5 : 1.0, b)); s(J.AR, lerp(-0.5 * a, fr ? -0.3 : 0.3, b), 0, -lerp(0.4 * a, 0.6, b)); s(J.FL, -0.4 * (1 - b * (fr ? 0 : 0.6)) - 0.5 * lim); s(J.FR, -0.2 - 0.5 * lim);
         s(J.LL, lerp(-0.95 * a, M > 0 ? -0.5 : -0.12, b) * (fr ? 0.4 : 1), 0, 0.2 * b); s(J.SL, lerp(1.6 * a, M > 0 ? 0.95 : 0.35, b)); s(J.LR, lerp(-0.75 * a, M > 0 ? 0.05 : -0.4, b) * (fr ? 0.4 : 1), 0, -0.18 * b); s(J.SR, lerp(1.4 * a, M > 0 ? 0.2 : 0.8, b)); T[38] = -0.4 * a * (1 - b) + 0.5 * b; T[39] = -0.4 * a * (1 - b) + 0.45 * b; break; }
       case 'vira': this.vira(dt, T, s, F); ik = this.vk; k = 20; break;
       case 'crawl': T[36] = 0.2; s(J.H, 1.4); s(J.N, -0.9); s(J.AL, -2.6 + S * 0.4, 0, 0.2); s(J.AR, -2.6 - S * 0.4, 0, -0.2); s(J.FL, -0.4); s(J.FR, -0.4); break;
@@ -266,10 +278,13 @@ class Char {
       if (q >= 1) { if (a.name === 'roll') C[0] = 0; this.act = null; }
     }
     // pernas: joelho e tornozelo calculados a partir do ponto em que o pé pisa
-    if (ik) for (let i = 0; i < 2; i++) { const [f0, fy, fp] = F[i], sg = i ? -1 : 1, al = f0 + plant[i] * (1 - 0.4 * mv), dl = Math.hypot(this.dir[0], this.dir[1]) || 1, nx = this.dir[0] / dl * mv, nz = lerp(1, this.dir[1] / dl, mv), fz = al * nz - T[41], fx = sg * wd[i] + al * nx - T[40], hx = sg * 0.095, hy = T[36] - 0.03 - T[2] * 0, dy = Math.max(0.2, hy - fy), c = Math.min(0.8285, Math.hypot(dy, fz)), th = Math.atan2(fz, dy), be = Math.acos(clamp((0.1849 + c * c - 0.16) / (0.86 * c), -1, 1)), kn = Math.PI - Math.acos(clamp((0.1849 + 0.16 - c * c) / 0.344, -1, 1)), a1 = i ? J.LR : J.LL, a2 = i ? J.SR : J.SL; s(a1, -(th + be) - T[0], toe[i] * (1 - 0.6 * mv) - T[1], Math.atan2(fx - hx, dy) - T[2]); s(a2, kn); T[38 + i] = fp - (kn - th - be); }
+    const Lv = Game.L; this.gh = this.gh || [0, 0]; let gmin = 0;
+    if (ik) for (let i = 0; i < 2; i++) { let q = 0; if (Lv && Lv.h && !this.ar && this.mesh.parent) { const lz = (F[i][0] * lerp(1, this.dir[1], mv) + plant[i] + 0.05) * scl, lx = ((i ? -1 : 1) * wd[i] + F[i][0] * this.dir[0] * mv) * scl, c = Math.cos(this.yaw), n = Math.sin(this.yaw), d = Lv.h(ps.x + lx * c + lz * n, ps.z - lx * n + lz * c) - ps.y; q = Math.abs(d) < 0.45 ? d / scl : 0; } this.gh[i] = Math.abs(q) + Math.abs(this.gh[i]) < 0.002 ? 0 : damp(this.gh[i], q, 22, dt); if (this.gh[i] < gmin) gmin = this.gh[i]; } T[36] += gmin;
+    if (ik) for (let i = 0; i < 2; i++) { const [f0, fy0, fp] = F[i], fy = fy0 + this.gh[i], sg = i ? -1 : 1, al = f0 + plant[i] * (1 - 0.4 * mv), dl = Math.hypot(this.dir[0], this.dir[1]) || 1, nx = this.dir[0] / dl * mv, nz = lerp(1, this.dir[1] / dl, mv), fz = al * nz - T[41], fx = sg * wd[i] + al * nx - T[40], hx = sg * 0.095, hy = T[36] - 0.03 - T[2] * 0, dy = Math.max(0.2, hy - fy), c = Math.min(0.8285, Math.hypot(dy, fz)), th = Math.atan2(fz, dy), be = Math.acos(clamp((0.1849 + c * c - 0.16) / (0.86 * c), -1, 1)), kn = Math.PI - Math.acos(clamp((0.1849 + 0.16 - c * c) / 0.344, -1, 1)), a1 = i ? J.LR : J.LL, a2 = i ? J.SR : J.SL; s(a1, -(th + be) - T[0], toe[i] * (1 - 0.6 * mv) - T[1], Math.atan2(fx - hx, dy) - T[2]); s(a2, kn); T[38 + i] = fp - (kn - th - be); }
     this.kl = damp(this.kl, ik && !this.stance ? 48 : 16, ik ? 5 : 40, dt); const e = 1 - Math.exp(-k * dt), el = 1 - Math.exp(-Math.max(k, this.kl) * dt); for (let i = 0; i < 42; i++) C[i] += (T[i] - C[i]) * (i > 23 && i < 40 ? el : i < 3 || i > 39 ? Math.max(e, el * 0.7) : e);
     for (let j = 0; j < 12; j++) this.bones[j].rotation.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]); this.bones[18].rotation.x = C[38]; this.bones[19].rotation.x = C[39];
     this.bones[0].position.set(C[40], C[36], C[41]); this.mesh.rotation.y = this.yaw;
+    this.contato(ik);
     if (Game.cam && !this.m2) { const f = Game.cam.position.distanceToSquared(this.pos), R = this.lodR * (Game.cam.fov < 47 ? 1.6 : 1), far = this.mesh.geometry === this.geos[1], w = f > (far ? R * R * 0.8 : R * R) ? 1 : 0; if (this.geos[w] !== this.mesh.geometry) this.mesh.geometry = this.geos[w]; } // longe usa a malha leve
     // rosto: pisca, abre a boca nas sílabas e mexe as sobrancelhas
     const an = this.act && this.act.name, b13 = this.bones; if ((this.bl -= dt) < -0.12) this.bl = rnd(1.6, 5); const shut = this.olhos !== undefined ? this.olhos : this.stance === 'dead' && !z || this.sleep ? 1 : this.bl < 0 ? 1 : 0.001; b13[14].scale.set(shut > 0.5 ? 1 : 0.001, shut, shut > 0.5 ? 1 : 0.001);
@@ -291,6 +306,25 @@ class Char {
     const q = this.vq += dt * this.va, n = VIRA.length; let i = 0; while (i < n - 2 && VIRA[i + 1].t < q) i++; const A = VIRA[i], B = VIRA[i + 1], w = smooth((q - A.t) / (B.t - A.t)), t = this.t, tr = lerp(A.x || 0, B.x || 0, w), L = (a, b, o) => lerp(a === undefined ? o : a, b === undefined ? o : b, w);
     T[36] = L(A.y, B.y, 0.13); T[41] = L(A.z, B.z, 0); this.vk = !!(A.ik && B.ik); for (const j in J) { const a = A[j] || [0, 0, 0], b = B[j] || [0, 0, 0], h = J[j]; s(h, lerp(a[0], b[0], w) + Math.sin(t * 31 + h * 2.1) * tr * 0.16, lerp(a[1] || 0, b[1] || 0, w) + Math.sin(t * 27 + h) * tr * 0.08, lerp(a[2] || 0, b[2] || 0, w) + Math.sin(t * 37 + h * 1.3) * tr * 0.1); }
     if (!this.vk) { T[38] = L(A.p, B.p, 0.5); T[39] = T[38]; } else { F[0][0] = 0.62 - 0.02 * this.m; F[1][0] = 0.62 + 0.05 * this.m; } // os pés ficam onde estavam quando ele deitou
+  }
+  // o corpo não atravessa o chão nem as paredes: primeiro o tronco é empurrado para fora, depois cada braço e perna dobra até caber
+  contato(ik) {
+    const L = this.L || Game.L, st = this.stance; if (!L || !L.bucket || !this.mesh.parent && !this.L) return; const cam = Game.cam, px = this.pos.x, pz = this.pos.z, py = this.pos.y;
+    if (cam && !this.L && (px - cam.position.x) ** 2 + (pz - cam.position.z) ** 2 > 900) return;
+    const livre = !st || SOLTO[st] || st === 'cross' || st === 'mic' || st === 'radio' || st === 'brace', roll = this.act && this.act.name === 'roll', muda = ik && (this.kl < 46 || st === 'vira'), solo = !ik || this.act || this.rise > 0 || muda, scl = this.mesh.scale.x, perto = livre && !this.ar && L.aperto(px, pz, 1.9 * scl, py); if (!solo && !perto) return;
+    const G = pontosDe(this.geos[0]), B = this.bones, M = this.mesh, mw = (o, g) => { o.updateMatrixWorld(true); for (const p of G) if (g === undefined || p.g === g) p.w.set(p.x, p.y, p.z).applyMatrix4(B[p.b].matrixWorld); }, alt = (p) => { if (this.ar) return py; const h = L.h(p.w.x, p.w.z); return Math.abs(h - py) < 0.5 ? h : py; };
+    M.updateMatrix(); mw(M);
+    const sobe = () => { let lo = -1e9; for (const p of G) { if (p.g && !(p.g > 2 && p.j === p.b && p.j % 2 === 0 && p.y > (st === 'floor' ? -0.34 : -0.14)) && !(st === 'kneel' || st === 'plead' || st === 'crawl' && p.g > 2 || roll)) continue; if (ik && p.g > 2) continue; const d = alt(p) - p.w.y; if (d > lo) lo = d; } return lo; };
+    if (solo) { const lo = sobe(), q = DEITA[st] && !ik && B[0].position.y < 0.3 ? 1 : 0; if (lo > 0 || q && lo > -0.25) { B[0].position.y += lo / scl; mw(M); } }
+    if (perto) { // tronco (e pernas soltas) para fora das paredes
+      for (let it = 0; it < 2; it++) { let x0 = 0, x1 = 0, z0 = 0, z1 = 0; for (const p of G) { if (p.g === 1 || p.g === 2 || p.g && ik) continue; if (!L.dentro(px, pz, p.w, py, vn)) continue; if (vn.x > x1) x1 = vn.x; if (vn.x < x0) x0 = vn.x; if (vn.z > z1) z1 = vn.z; if (vn.z < z0) z0 = vn.z; } const dx = x0 + x1, dz = z0 + z1; if (!dx && !dz) break; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); B[0].position.x += (dx * c - dz * s) / scl; B[0].position.z += (dx * s + dz * c) / scl; mw(M); }
+    }
+    for (let g = 1; g < 5; g++) { if (ik && g > 2 && !perto && !muda) continue; const up = g * 2 + 2, lo = up + 1;
+      for (let it = 0; it < 7; it++) { let deep = 0.006, P = null; vc.set(0, 0, 0); for (const p of G) { if (p.g !== g) continue; let d; if ((ik && g > 2 ? it > 0 || muda : solo) && (d = alt(p) - p.w.y) > (ik && g > 2 ? Math.max(deep, 0.02) : deep)) { deep = d; P = p; vc.copy(ACIMA); } if (perto && L.dentro(px, pz, p.w, py, vn) && (d = vn.length()) > deep) { deep = d; P = p; vc.copy(vn).divideScalar(d); } } if (!P) break;
+        // gira a junta que melhor afasta o ponto; o cotovelo ou o joelho ajuda quando ele mesmo já está fora
+        const j = P.j === lo && it % 2 === 0 ? lo : up, bn = B[j]; va.setFromMatrixPosition(bn.matrixWorld); vb.copy(P.w).sub(va); const len = vb.length() || 0.1, al = vb.dot(vc); va.copy(vb).cross(vc); const h = va.length(); if (h < 0.02) va.set(vc.z || 1, 0, -vc.x).cross(vc).normalize(); else va.divideScalar(h);
+        const a0 = Math.asin(clamp(al / len, -1, 1)), a1 = Math.asin(clamp((al + deep + 0.004) / len, -1, 1)), an = clamp(a1 - a0, 0, 0.9); if (an < 0.002) { if (it % 2) break; continue; }
+        qa.setFromAxisAngle(va, an); bn.parent.getWorldQuaternion(qb); bn.quaternion.premultiply(qb).premultiply(qa).premultiply(qb.invert()); mw(bn, g); } }
   }
   snap() { const a = this.act; this.act = null; for (let i = 0; i < 6; i++) this.update(0.4); this.act = a; }
   headPos(v) { return this.bones[3].getWorldPosition(v); }

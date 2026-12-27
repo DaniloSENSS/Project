@@ -46,7 +46,7 @@ class Level {
     if (d.legend) for (const ch in d.legend) for (const p of this.at[ch] || []) d.legend[ch](this, p.x, p.z);
     for (const ch in PROPS) if (!(d.legend && d.legend[ch])) for (const p of this.at[ch] || []) PROPS[ch](this, p.x, p.z);
     if (d.build) d.build(this);
-    this.finish(); this.lights(); this.sky(); this.navBuild();
+    this.finish(); this.lights(); this.sky(); this.navBuild(); for (const c of this.corpos || []) { c.L = this; this.collide(c.pos, 0.35, c.pos.y); c.snap(); c.L = null; }
   }
   face(x, z, dx, dz, y0, y1, m, c0, c1, topo = y1) {
     const s = Mat[m].uvs, px = x + 1 + dx, pz = z + 1 + dz, tx = -dz, tz = dx; // tangente
@@ -104,6 +104,21 @@ class Level {
       }
     }
   }
+  // há parede ou caixa ao alcance do corpo?
+  aperto(x, z, r, y) {
+    for (let j = Math.floor((z - r) / 2); j <= Math.floor((z + r) / 2); j++) for (let i = Math.floor((x - r) / 2); i <= Math.floor((x + r) / 2); i++) { const gx = x - clamp(x, i * 2, i * 2 + 2), gz = z - clamp(z, j * 2, j * 2 + 2); if (gx * gx + gz * gz > r * r) continue; if (this.cellWall(i, j)) return true; if (i >= 0 && j >= 0 && i < this.W && j < this.H) for (const b of this.bucket[j * this.W + i]) if (b.on && b.y1 > y + 0.15 && b.y0 < y + 2 && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return true; }
+    return false;
+  }
+  // o ponto p de um corpo em (x, z) está dentro de algo? devolve em n o vetor que o tira, pelo lado em que o corpo está
+  dentro(x, z, p, y, n) {
+    const i = Math.floor(p.x / 2), j = Math.floor(p.z / 2), w = this.cellWall(i, j); let ok = false; n.set(0, 0, 0);
+    if (w && !this.cellWall(Math.floor(x / 2), Math.floor(z / 2)) && (w === 3 || p.y < this.wallTop(i, j))) { ok = this.sai(x, z, p, i * 2, j * 2, i * 2 + 2, j * 2 + 2, n, (a, b) => this.cellWall(i + a, j + b)); }
+    else if (!w) for (const b of this.nearBoxes(p.x, p.z)) if (b.on && b.y1 > y + 0.15 && p.y < b.y1 - 0.01 && p.y > b.y0 && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && !(x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) { if (this.sai(x, z, p, b.x0, b.z0, b.x1, b.z1, n)) { ok = true; break; } }
+    return ok;
+  }
+  sai(x, z, p, x0, z0, x1, z1, n, tapa) {
+    let best = 1e9; for (let k = 0; k < 4; k++) { const a = k === 0 ? -1 : k === 1 ? 1 : 0, b = k === 2 ? -1 : k === 3 ? 1 : 0, lado = a < 0 ? x < x0 : a > 0 ? x > x1 : b < 0 ? z < z0 : z > z1; if (!lado || tapa && tapa(a, b)) continue; const d = (a < 0 ? p.x - x0 : a > 0 ? x1 - p.x : b < 0 ? p.z - z0 : z1 - p.z) + 0.012; if (d < best) { best = d; n.set(a * d, 0, b * d); } } return best < 1e9;
+  }
   // rede de segurança: se algo empurrar um corpo para dentro de uma parede, volta ao último ponto válido
   keep(o) { const p = o.pos; if (this.cellWall(Math.floor(p.x / 2), Math.floor(p.z / 2))) { if (o.okx !== undefined) { p.x = o.okx; p.z = o.okz; } } else { o.okx = p.x; o.okz = p.z; } }
   push(p, rad, x0, z0, x1, z1) {
@@ -156,7 +171,7 @@ function car(L, x, z, ry, c, o = {}) {
   const cs = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)); if (!o.ghost) L.solid(x, z, 1.85 * cs + 4.2 * sn, 1.85 * sn + 4.2 * cs, van ? 2.3 : 1.45);
 }
 function streetLamp(L, x, z, on = true, c = '#ffb765') { const y = L.h(x, z); L.cyl('metal', x, y, z, 0.09, 5, '#55585c', { r2: 0.06, seg: 8 }); L.g('metal').box(x, y + 4.95, z + 0.6, 0.08, 0.08, 1.4, col('#55585c')); L.g(on ? 'glow' : 'plain').box(x, y + 4.86, z + 1.25, 0.24, 0.07, 0.5, col(on ? c : '#777'), { bottom: 1, ao: 1 }); L.solid(x, z, 0.24, 0.24, 5); if (on) L.lamp(x, y + 4.6, z + 1.25, c, 34, 15, { halo: 2.4, flick: hash2(x, z) > 0.7 ? 0.12 : 0 }); }
-function body(L, x, z, ry) { const c = new Char({ ...ZL.recent[(x + z) % 4 | 0], infected: 0, jaw: 0, blood: 1 }); c.stance = 'dead'; c.set(x, L.h(x, z), z, ry || L.rng() * 6); c.snap(); L.scene.add(c.mesh); return c; }
+function body(L, x, z, ry) { const c = new Char({ ...ZL.recent[(x + z) % 4 | 0], infected: 0, jaw: 0, blood: 1 }); c.stance = 'dead'; c.set(x, L.h(x, z), z, ry || L.rng() * 6); c.snap(); L.scene.add(c.mesh); (L.corpos = L.corpos || []).push(c); return c; }
 function fireBarrel(L, x, z) { const y = L.h(x, z); L.cyl('metal', x, y, z, 0.32, 0.9, '#6b4a36', { seg: 12 }); L.solid(x, z, 0.6, 0.6, 0.9); L.lamp(x, y + 1.3, z, '#ff8a3c', 26, 11, { fire: 1, halo: 1.5 }); L.fires = L.fires || []; L.fires.push({ x, y: y + 0.95, z, s: 0.5 }); }
 const ceilY = (L, x, z) => typeof L.def.ceil === 'function' ? L.def.ceil(x, z) : (L.def.ceil || 4);
 const PROPS = {
