@@ -190,7 +190,22 @@ def couro():
     h = g * .00022 + g2 * .00005 - cr * .00035 - fold * .0004 - sc * .00010 - pore * .00012 + (noise(172, 2, 16) - .5) * .0008; rough = .34 + (1 - g) * .30 + scuff * .34 + dust * .14 + sc * .22 + cr * .2 - worn * (1 - scuff) * .08
     save('couro', S, col, h, rough, 0, 1 - np.clip(scuff * .35 + sc * .25, 0, 1), 1.3, q=76)
 
-ALL = [parede, concreto, asfalto, piso, tijolo, madeira, pedra, metal, chapa, roupa, couro]
+def pele():
+    """pele morta: rugas finas, poros, veias saltadas, feridas abertas de borda alta e pele soltando"""
+    S = .2; wx, wy = (noise(181, 2, 20, 1.2) - .5) * .05, (noise(182, 2, 20, 1.2) - .5) * .05
+    f1, f2, cid = worley(183, 120, wx=wx, wy=wy); poro = ss(.0, .30, f2 - f1); fina = noise(184, 160, 900, .3)
+    ruga = 1 - ss(0, .055, np.abs(noise(185, 6, 60, 1.35, .45, 1.7) - .5)); ruga *= ss(.3, .7, noise(186, 1, 8))
+    v0 = np.abs(warp(noise(187, 2, 34, 1.75), wx * .8, wy * .8) - .5); mv = ss(.32, .62, noise(188, 1, 6)); veia = (1 - ss(0, .030, v0)) * mv; halo = (1 - ss(0, .10, v0)) * mv
+    a1, a2, idf = worley(189, 6, jit=.8, wx=(noise(190, 3, 90, 1.2) - .5) * .09, wy=(noise(191, 3, 90, 1.2) - .5) * .09); tem = idf > .52; raio = .16 + .20 * idf
+    d = np.where(tem, a1 / raio, 9); cova = 1 - ss(.55, .95, d); borda = np.exp(-((d - 1.05) / .16) ** 2); infl = 1 - ss(1.0, 2.3, d)
+    solta = ss(.61, .64, noise(192, 3, 60, 1.25)) * (1 - cova); beira = solta * (1 - ss(.64, .70, noise(192, 3, 60, 1.25)))
+    livor = ss(.45, .8, noise(193, 1, 9, 1.3)); verde = ss(.5, .85, noise(194, 1, 11, 1.2)); suor = ss(.5, .8, noise(195, 1, 14, 1.2)); carne = noise(196, 12, 300, .9)
+    col = solid([.74, .73, .69]) * g3(.84 + .16 * poro) * g3(.94 + .12 * fina); col = mix(col, [.52, .40, .47], livor * .55); col = mix(col, [.58, .62, .42], verde * .38); col = mix(col, [.80, .74, .62], solta * .5); col = mix(col, [.34, .24, .18], beira * .7)
+    col = mix(col, [.22, .13, .20], np.clip(halo * .32 + veia * .5, 0, .8)); col = mix(col, [.46, .16, .15], infl * .55); col = mix(col, [.62, .42, .30], borda * .55); col = mix(col, [.20, .03, .03], cova * .92); col = mix(col, [.50, .10, .08], cova * ss(.55, .8, carne) * .8); col = mix(col, [.05, .012, .012], cova * (1 - ss(.0, .35, d)) * .6); col *= g3(1 - .30 * ruga)
+    h = poro * .00016 + fina * .00005 - ruga * .00055 + halo * .00035 + veia * .00045 + borda * .0011 - cova * .0016 + cova * carne * .0008 + solta * .00022 + (noise(197, 2, 14) - .5) * .0016
+    rough = .60 - .10 * suor + .10 * (1 - poro) + solta * .20 - veia * .06 - infl * .10 - cova * .30 + ruga * .08; save('pele', S, col, h, rough, 0, 1 - np.clip(cova * .95 + borda * .5 + infl * .35, 0, 1), 1.25, q=78)
+
+ALL = [parede, concreto, asfalto, piso, tijolo, madeira, pedra, metal, chapa, roupa, couro, pele]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

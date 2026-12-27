@@ -1,9 +1,18 @@
 'use strict';
-// Todo o som é sintetizado na hora com WebAudio: efeitos, vozes, ambiente e trilha, sem nenhum arquivo de áudio
+// Som em WebAudio: as vozes dos infectados são gravações em som/, o resto (efeitos, falas, ambiente e trilha) é sintetizado na hora
 const VOWEL = { a: [760, 1250], e: [470, 1950], i: [300, 2350], o: [470, 880], u: [330, 760] };
 // ganho de cada efeito, medido para ser ouvido no alto-falante do celular
 const LOUD = { step: 6, softstep: 8, zstep: 8, bigstep: 3, swing: 5, roll: 2, hit: 3.5, crack: 4, fall: 3, clank: 4, shot: 1.9, silshot: 7, dry: 4, reload: 2.5, glass: 2, fire: 3, moan: 1.6, growl: 1.5, click: 4, hurt: 2, bite: 2, groan: 2, pick: 3, ok: 3, ui: 8, back: 8, whoosh: 4, card: 2.5, heal: 3.5, bang: 3.5, boom: 1.8, zap: 2.2, static: 2.2, alarm: 2, siren: 2, engine: 2, thunder: 5, drip: 5, creak: 5, dog: 2.5, bird: 4, panic: 1.5 };
+// gravações: nome do efeito -> [arquivos, volume]. Se o arquivo não chegar, vale a versão sintetizada
+const SOM = { moan: [['moan1', 'moan3', 'moan2'], 0.75], growl: [['growl1', 'growl2'], 0.9], ataque: [['ataque', 'growl1'], 1], morte: [['morte'], 0.95], bite: [['mordida'], 1.2], click: [['clique'], 1.35], roar: [['rugido'], 1.25], scream: [['coro'], 1.15], ossos: [['ossos'], 1.2], agonia: [['agonia'], 1.05], corre: [['corre'], 0.75] };
 const Au = {
+  amostras: {}, nz: 0,
+  carrega() { if (this.pedido) return; this.pedido = true; for (const n of new Set(Object.values(SOM).flatMap((s) => s[0]))) fetch(`som/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, no) => { const q = this.ctx.decodeAudioData(b, ok, no); if (q && q.catch) q.catch(no); })).then((b) => { this.amostras[n] = b; }).catch(() => { /* fica o som sintetizado */ }); },
+  // toca a gravação; o = { r: tom do indivíduo, f: voz feminina, de: início, dur: duração }
+  grava(n, v, o = {}) {
+    const S = SOM[n]; if (!S) return false; const L = S[0].filter((k) => this.amostras[k]); if (!L.length) return false; if (this.nz > 6 && (n === 'moan' || n === 'corre')) return true;
+    const c = this.ctx, k = L.length > 1 && o.f !== undefined ? (o.f ? L[L.length - 1] : L[Math.random() * (L.length - 1) | 0]) : pick(L), b = c.createBufferSource(), g = c.createGain(); b.buffer = this.amostras[k]; b.playbackRate.value = (o.r || 1) * rnd(0.94, 1.06); g.gain.value = v * S[1]; b.connect(g).connect(this.d); this.nz++; b.onended = () => { this.nz--; }; if (o.dur) { const t = c.currentTime; g.gain.setValueAtTime(v * S[1], t + o.dur); g.gain.linearRampToValueAtTime(0.0001, t + o.dur + 0.08); b.start(t, o.de || 0, o.dur + 0.1); } else b.start(c.currentTime, o.de || 0); return true;
+  },
   ctx: null, out: null, mus: null, sfx: null, noiseBuf: null, amb: [], tension: 0, d: null, mood: 'explora', nx: 0, bar: 0, evT: 3,
   init(ctx) {
     if (this.ctx && !ctx) { this.ctx.resume(); return; }
@@ -15,7 +24,7 @@ const Au = {
     // eco do lugar: resposta de impulso feita com ruído que se apaga
     const ir = (sec, pw) => { const n = c.sampleRate * sec | 0, r = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const a = r.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { const q = i / n; lp += ((Math.random() * 2 - 1) - lp) * (0.75 - q * 0.6); a[i] = lp * Math.pow(1 - q, pw); } } return r; };
     this.irs = { in: ir(1.7, 2.6), out: ir(0.9, 4) }; this.rev = c.createConvolver(); this.rev.buffer = this.irs.in; this.wet = G(0.32, this.sfx); this.rev.connect(this.wet); this.send = G(1, this.rev); this.mrev = c.createConvolver(); this.mrev.buffer = ir(3, 2); this.mrev.connect(G(0.4, this.mus));
-    this.d = this.sfx; if (this.want) this.ambience(...this.want);
+    this.d = this.sfx; this.carrega(); if (this.want) this.ambience(...this.want);
   },
   setVol() { if (this.ctx) { this.out.gain.value = Opt.vol; this.mus.gain.value = Opt.music; } },
   room(outdoor) { if (!this.ctx) return; this.rev.buffer = outdoor ? this.irs.out : this.irs.in; this.wet.gain.value = outdoor ? 0.16 : 0.34; },
@@ -51,8 +60,8 @@ const Au = {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.22); g.gain.linearRampToValueAtTime(vol * 0.6, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur);
     lp.connect(g).connect(this.d); o.start(t); l.start(t); o.stop(t + dur); l.stop(t + dur); this.noise(dur * 0.8, vol * 0.12, formant * 2, 1.5, 'bandpass', formant, when, dur * 0.2);
   },
-  play(n, x, z) {
-    if (!this.ctx) return; const v = this.at(x, z); if (v <= 0.02) return; this.d = this.place(x, z); this.d.gain.value = LOUD[n] || 1; try { this.fx(n, v); } finally { this.d = this.sfx; }
+  play(n, x, z, o) {
+    if (!this.ctx) return; const v = this.at(x, z); if (v <= 0.02) return; this.d = this.place(x, z); try { if (!this.grava(n, v, o)) { this.d.gain.value = LOUD[n] || 1; this.fx(n, v); } } finally { this.d = this.sfx; }
   },
   // passo conforme o piso
   foot(v, k = 1) {
@@ -85,6 +94,11 @@ const Au = {
       case 'panic': for (let i = 0; i < 5; i++) this.voice(rnd(260, 520), rnd(0.5, 1), 0.22 * v, rnd(800, 1300), rnd(6, 12), i * rnd(0.15, 0.4)); break;
       case 'roar': this.voice(62, 2, 1.1 * v, 380, 24); this.voice(93, 1.7, 0.8 * v, 600, 31); this.tone(55, 30, 1.6, 0.5 * v); this.noise(1.6, 0.2 * v, 700, 0.8, 'bandpass', 250, 0, 0.3); break;
       case 'hurt': this.voice(170, 0.32, 0.45, 780, 9); this.noise(0.08, 0.4, 500, 0.8, 'lowpass'); break;
+      case 'ataque': this.voice(rnd(150, 210), 0.7, 0.8 * v, 1100, 44); break;
+      case 'morte': this.voice(rnd(80, 110), 1.4, 0.7 * v, 480, 18); break;
+      case 'corre': this.voice(rnd(110, 150), 0.5, 0.3 * v, 700, 30); break;
+      case 'agonia': this.voice(150, 1.6, 0.8 * v, 700, 22); this.voice(90, 1.8, 0.9 * v, 520, 34, 1.4); break;
+      case 'ossos': for (let i = 0; i < 9; i++) { const t = i * rnd(0.12, 0.3); this.noise(0.03, 1.4 * v, rnd(1200, 2600), 3, 'bandpass', 900, t); this.tone(110, 40, 0.1, 0.7 * v, 'sine', t); } break;
       case 'die': this.voice(150, 1.3, 0.5, 620, 8); break;
       case 'groan': this.voice(rnd(130, 230), 0.9, 0.22 * v, 560, 6); break;
       case 'bite': this.noise(0.12, 0.7, 700, 1.5, 'lowpass'); this.fx('crack', v * 0.6); this.voice(230, 0.7, 0.45, 850, 16, 0.05); break;
