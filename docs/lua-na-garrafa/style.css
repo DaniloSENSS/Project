@@ -19,7 +19,7 @@ button:disabled{opacity:.45;cursor:default}
 #menu button{pointer-events:auto}
 #menu h1{font-size:calc(var(--u)*51);line-height:.94;text-align:center;margin-top:calc(var(--u)*10);background:var(--ink);color:var(--sol);padding:.24em .34em .3em;clip-path:polygon(1% 5%,40% 0,99% 4%,100% 50%,98% 97%,52% 100%,0 96%,1.5% 45%)}
 .mb{width:100%;display:grid;gap:4px;justify-items:center}
-.mb button:first-child{width:100%;min-height:62px;font-size:26px;background:var(--red)}
+.mb>button{width:100%;min-height:62px;font-size:26px;background:var(--red)}
 .mb div{display:flex;flex-wrap:wrap;justify-content:center;background:var(--sol)}
 .mb .sec{padding-inline:10px;font-size:16px}
 .papel{background:var(--cream);align-items:stretch;gap:14px}

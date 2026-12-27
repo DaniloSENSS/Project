@@ -198,7 +198,7 @@ const Jogo = {
     } else if (this.chefe.hp > 0) for (let i = 0; i < 3; i++) { const x = 156 + i * 24, y = 34 + top; blob(c, x, y, 10, 10, INK, 3, 0.02); blob(c, x, y, 7, 7, i < this.chefe.hp ? '#3e7d3a' : th.paper, 3, 0.02); }
     // cargas do redemoinho
     for (let i = 0; i < this.maxCarga; i++) {
-      const x = 180 + (i - (this.maxCarga - 1) / 2) * 50, y = this.vh - 38 - (this.base || 0), q = clamp(this.carga - i, 0, 1), ok = q >= 1, s = this.semCarga > 0 ? Math.sin(this.tr * 50) * 3 : 0; c.beginPath(); c.arc(x + s, y, 20, 0, TAU); c.fillStyle = INK; c.fill();
+      const x = 30 + i * 46, y = this.vh - 32 - (this.base || 0), q = clamp(this.carga - i, 0, 1), ok = q >= 1, s = this.semCarga > 0 ? Math.sin(this.tr * 50) * 3 : 0; c.beginPath(); c.arc(x + s, y, 20, 0, TAU); c.fillStyle = INK; c.fill();
       if (q > 0) { c.beginPath(); c.moveTo(x + s, y); c.arc(x + s, y, 16.5, -Math.PI / 2, -Math.PI / 2 + q * TAU); c.fillStyle = ok ? CREAM : mix(th.paper, INK, 0.3); c.fill(); }
       c.lineWidth = 3.2; c.lineCap = 'round'; c.strokeStyle = ok ? INK : CREAM; for (let k = 0; k < 3; k++) { const a = ok ? this.tr * 6 + k : k; c.beginPath(); c.ellipse(x + s, y + 7 - k * 6.5, 4 + k * 3, 2 + k * 0.7, 0, a, a + 4.6); c.stroke(); }
     }
