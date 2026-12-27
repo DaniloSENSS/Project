@@ -47,6 +47,16 @@ const TexMat = {
     // por fetch + blob a imagem é aceita pelo WebGL mesmo dentro de uma moldura isolada; se falhar, fica a cor média
     fetch(`tex/${k}.${tipo === 'cor' ? 'webp' : 'jpg'}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => { im.src = URL.createObjectURL(b); }).catch(im.onerror); return t;
   },
+  // várias imagens numa pilha só: os personagens usam muitos panos e o celular aceita poucas imagens por material
+  pilha(nomes, tipo) {
+    const k = 'pilha_' + tipo; if (this.all[k]) return this.all[k]; const n = nomes.length, lado = Q.low ? (tipo === 'brilho' ? 256 : 512) : tipo === 'brilho' ? 512 : 1024, c0 = tipo === 'cor' ? [168, 164, 156, 255] : tipo === 'relevo' ? [128, 128, 255, 255] : [128, 192, 128, 255];
+    const t = this.all[k] = new THREE.DataArrayTexture(new Uint8Array(nomes.flatMap(() => c0)), 1, 1, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Q.low ? 2 : 4; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+    Promise.all(nomes.map((nome) => fetch(`tex/${nome}_${tipo}.${tipo === 'cor' ? 'webp' : 'jpg'}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(b); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = mal; im.src = u; })))).then((ims) => {
+      const d = new Uint8Array(lado * lado * 4 * n), c = document.createElement('canvas'); c.width = c.height = lado; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.setTransform(1, 0, 0, -1, 0, lado); // de cabeça para baixo, como as outras imagens
+      ims.forEach((im, i) => { x.drawImage(im, 0, 0, lado, lado); d.set(x.getImageData(0, 0, lado, lado).data, i * lado * lado * 4); });
+      t.dispose(); t.image = { data: d, width: lado, height: lado, depth: n }; t.needsUpdate = true; t.pronta = true;
+    }).catch(() => { t.falhou = true; }); return t;
+  },
   tres(nome) { return { map: this.one(nome, 'cor'), normalMap: this.one(nome, 'relevo'), roughnessMap: this.one(nome, 'brilho') }; },
 };
 function superficie(d, o = {}) {

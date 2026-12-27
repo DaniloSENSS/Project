@@ -205,7 +205,47 @@ def pele():
     h = poro * .00016 + fina * .00005 - ruga * .00055 + halo * .00035 + veia * .00045 + borda * .0011 - cova * .0016 + cova * carne * .0008 + solta * .00022 + (noise(197, 2, 14) - .5) * .0016
     rough = .60 - .10 * suor + .10 * (1 - poro) + solta * .20 - veia * .06 - infl * .10 - cova * .30 + ruga * .08; save('pele', S, col, h, rough, 0, 1 - np.clip(cova * .95 + borda * .5 + infl * .35, 0, 1), 1.25, q=78)
 
-ALL = [parede, concreto, asfalto, piso, tijolo, madeira, pedra, metal, chapa, roupa, couro, pele]
+def cabelo():
+    """fios na vertical: 4,5 cm de largura por 12 cm de comprimento. brilho: R = comprimento do fio (ponta rala), B = desvio do reflexo"""
+    S = .045; w = (noise(201, 1, 5, 1.2, 1, .8) - .5) * .05; fio = warp(noise(202, 70, 420, .1, 1, 60), w, 0); fino = warp(noise(203, 250, 900, 0, 1, 60), w, 0); mecha = warp(noise(204, 5, 34, .7, 1, 12), w, 0)
+    solto = lines(205, 150, .25, .8, 2, ang=np.pi / 2, spread=.16, bend=.10); vao = 1 - ss(.10, .34, mecha); claro = ss(.55, .95, warp(noise(206, 14, 120, .5, 1, 40), w, 0))
+    t = .52 * fio + .20 * fino + .28 * mecha; col = solid([1, 1, 1]) * g3(.26 + .62 * t) * g3(1 - .42 * vao); col = mix(col, [.92, .84, .74], np.clip(claro * .22 + solto * .30, 0, 1))
+    h = fio * .00016 + fino * .00004 + mecha * .00075 + solto * .00010; ponta = warp(noise(207, 60, 260, .1, 1, 90), w, 0) * .72 + mecha * .28
+    save('cabelo', S, col, h, .66 - .20 * fio * (1 - vao) + .12 * vao, warp(noise(208, 30, 200, .3, 1, 50), w, 0), ponta, .55, q=78)
+
+def cachos():
+    """cachos miúdos vistos de fora: molas de fio enroladas. brilho: R e B = altura (serve para recortar as camadas)"""
+    S = .07; r = np.random.default_rng(211); h = np.zeros((N, N), np.float32); tom = np.full((N, N), .5, np.float32); fibra = np.zeros((N, N), np.float32)
+    for _ in range(620):
+        R = int(r.uniform(.036, .066) * N); cx, cy = r.integers(0, N, 2); y, x = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32) / R; a0 = r.random() * 6.28; k = r.uniform(.62, 1); x2, y2 = x * np.cos(a0) + y * np.sin(a0), (-x * np.sin(a0) + y * np.cos(a0)) / k
+        d = np.hypot(x2, y2); an = np.arctan2(y2, x2); sgn = r.choice([-1, 1]); esp = (d * 2.1 - sgn * an / 6.2832) % 1; anel = np.sqrt(np.clip(1 - ((esp - .5) / .40) ** 2, 0, 1)); al = np.clip(1 - d ** 4, 0, 1) * (.42 + .58 * anel) * r.uniform(.72, 1) * (d < 1)
+        iy, ix = (np.arange(-R, R + 1) + cy) % N, (np.arange(-R, R + 1) + cx) % N; g = np.ix_(iy, ix); m = al > h[g]; h[g] = np.where(m, al, h[g]); tom[g] = np.where(m, r.random(), tom[g]); fibra[g] = np.where(m, .5 + .5 * np.sin(esp * 44 + np.sin(an * 3) * .6), fibra[g])
+    fino = noise(212, 200, 900, .1); col = solid([1, 1, 1]) * g3(.10 + .72 * h ** 1.5) * g3(.80 + .28 * tom) * g3(.80 + .24 * fibra) * g3(.92 + .12 * fino)
+    save('cachos', S, col, h * .0022 + fibra * h * .00010, .74 - .26 * h, h, h, .8, q=76)
+
+def sarja():
+    """sarja (jeans, calça de trabalho, casaco): linhas na diagonal, fio de trama claro aparecendo, desbotado"""
+    S = .09; n = 128; w = (noise(221, 2, 30, 1.1) - .5) * .004; w2 = (noise(222, 2, 30, 1.1) - .5) * .004; a, b = (X + w) * n, (Y + w2) * n; ia, ib = np.floor(a).astype(int) % n, np.floor(b).astype(int) % n; u, v = a % 1 - .5, b % 1 - .5; r = np.random.default_rng(223); ta, tb = r.random(n).astype(np.float32), r.random(n).astype(np.float32)
+    k = (ia + ib) % 4; trama = k == 0; vv = (k - 1 + v + .5) / 3 - .5; pu = np.sqrt(np.clip(1 - (u / .52) ** 2, 0, 1)) * (.45 + .55 * np.cos(np.clip(vv, -.5, .5) * np.pi)); pt = np.sqrt(np.clip(1 - (v / .5) ** 2, 0, 1)) * .5
+    fib = noise(224, 200, 1000, .1); slub = ss(.66, .95, noise(225, 8, 400, .4, 1, 26)); gasto = ss(.45, .85, noise(226, 1, 14, 1.1)); mancha = noise(227, 1, 9, 1.3); lint = lines(228, 90, .01, .03, 1, bend=1.5)
+    base = (.40 + .34 * pu) * (.82 + .28 * ta[ia]) * (.92 + .16 * fib) * (1 + .22 * slub); cl = (.62 + .36 * pt) * (.88 + .16 * tb[ib]) * (.92 + .14 * fib); col = solid([1, 1, 1]) * g3(np.where(trama, cl, base)) * g3(.88 + .20 * mancha); col = mix(col, [.95, .94, .92], np.clip(gasto * pu * .13 + lint * .25, 0, 1))
+    h = np.where(trama, pt * .00012, pu * .00030) + slub * .00008 + fib * .00003 + (noise(229, 2, 16, 1.2) - .5) * .0009; save('sarja', S, col, h, .95 - .10 * pu * gasto - .05 * fib, 0, 1, 1, q=74)
+
+def malha():
+    """malha (polo, moletom, casaquinho): colunas de pontos em V, bolinhas e fiapos"""
+    S = .10; nx, ny = 84, 112; w = (noise(231, 2, 26, 1.1) - .5) * .005; w2 = (noise(232, 2, 26, 1.1) - .5) * .005; a, b = (X + w) * nx, (Y + w2) * ny; ia = np.floor(a).astype(int) % nx; u = a % 1 - .5; e = np.abs(u); q = b + e * 1.5; iq = np.floor(q).astype(int) % ny; v = q % 1 - .5; r = np.random.default_rng(233); tp = r.random((ny, nx)).astype(np.float32); tc = r.random(ny).astype(np.float32)
+    p = np.sqrt(np.clip(1 - ((e - .25) / .25) ** 2, 0, 1)) * (.35 + .65 * np.sqrt(np.clip(np.cos(v * np.pi), 0, 1))); fib = noise(234, 200, 1000, .1); torc = .5 + .5 * np.sin((v * 2.2 + e * 3) * 6.2832); lint = lines(235, 260, .01, .035, 1, bend=1.8); pb = worley(236, 26); bol = (1 - ss(.10, .24, pb[0])) * (pb[2] > .955); mancha = noise(237, 1, 9, 1.3)
+    col = solid([1, 1, 1]) * g3(.46 + .42 * p) * g3(.92 + .09 * tp[iq, ia] + .05 * tc[iq]) * g3(.93 + .12 * fib) * g3(.96 + .06 * torc) * g3(.92 + .13 * mancha); col = mix(col, [1, 1, 1], np.clip(lint * .22 + bol * .14, 0, 1))
+    h = p * .00042 + torc * p * .00004 + fib * .00005 + bol * .0006 + (noise(238, 2, 14, 1.2) - .5) * .0010; save('malha', S, col, h, .98 - .06 * p - .04 * fib, 0, 1, .85, q=74)
+
+def dobras():
+    """pregas e amassados grandes do pano (60 cm); somam por cima da trama"""
+    S = .60; wx, wy = (noise(241, 1, 6, 1.5) - .5) * .16, (noise(242, 1, 6, 1.5) - .5) * .16; h = np.zeros((N, N), np.float32)
+    for sd, ax, ay, k in ((243, .55, 1.5, 1.), (244, 1.4, .6, .7), (245, 1, 1, .45)):
+        n = warp(noise(sd, 3, 15, 1.5, ax, ay), wx, wy); h += k * (1 - np.sqrt(np.abs(n - .5) ** 2 + .0045) * 2) ** 3 * ss(.30, .72, noise(sd + 10, 1, 5))
+    h = blur(h / h.max(), 10) + (noise(247, 4, 40, 1.4) - .5) * .10; m = h - blur(h, 70); col = solid([1, 1, 1]) * g3(np.clip(.74 + m * 1.1, .3, 1)); save('dobras', S, col, h * .011, .9, 0, 1, 1, q=70)
+
+ALL = [parede, concreto, asfalto, piso, tijolo, madeira, pedra, metal, chapa, roupa, couro, pele, cabelo, cachos, sarja, malha, dobras]
 if __name__ == '__main__':
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
