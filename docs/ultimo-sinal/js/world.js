@@ -66,7 +66,7 @@ class Level {
   cyl(m, x, y, z, r, h, c, o = {}) { this.g(m).add(new THREE.CylinderGeometry(o.r2 === undefined ? r : o.r2, r, h, o.seg || 12), col(c), MX(x, y + (o.lie ? 0 : h / 2), z, o.rx || 0, o.ry || 0, o.rz || 0), Math.max(1, Math.round(TAU * r / Mat[m].uvs * 4)) / 4, h / Mat[m].uvs); }
   lamp(x, y, z, c = '#ffd9a0', i = 30, dist = 14, o = {}) {
     const L = Object.assign({ x, y, z, c: new THREE.Color(c), i, dist, on: true, f: 1 }, o); this.lamps.push(L);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Mat.sprite, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55, fog: true })); s.position.set(x, y, z); s.scale.setScalar(o.halo === undefined ? 1.6 : o.halo); this.scene.add(s); L.s = s; return L;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Mat.sprite, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: Hdr.on ? 0.17 : 0.55, fog: true })); s.position.set(x, y, z); s.scale.setScalar(o.halo === undefined ? 1.6 : o.halo); this.scene.add(s); L.s = s; return L;
   }
   mesh(m, fn) { const g = this.geo(m); fn(g); const me = new THREE.Mesh(g.build(), Mat[m]); me.castShadow = me.receiveShadow = true; this.scene.add(me); return me; }
   lights() {

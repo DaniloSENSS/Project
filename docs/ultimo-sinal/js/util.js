@@ -22,7 +22,7 @@ const Store = {
   get(k, d) { try { const v = localStorage.getItem('ultimosinal.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('ultimosinal.' + k, JSON.stringify(v)); } catch { /* sem armazenamento: segue sem salvar */ } },
 };
-const Opt = Object.assign({ vol: 0.8, music: 0.7, sens: 1, invert: false, vib: true, quality: 'baixa', diff: 1 }, Store.get('opt', {}));
+const Opt = Object.assign({ vol: 0.8, music: 0.7, sens: 1, invert: false, vib: true, quality: 'baixa', hdr: true, diff: 1 }, Store.get('opt', {}));
 
 const Input = {
   keys: {}, hit: {}, mx: 0, my: 0, jx: 0, jy: 0, run: false,

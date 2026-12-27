@@ -34,7 +34,7 @@ function initMaterials() {
   for (const k in SURF) Mat[k] = superficie(SURF[k]);
   Mat.flesh = std(TX.flesh, 2.2, { roughness: 0.38 }); Mat.hazard = std(TX.hazard, 1);
   Mat.facade = superficie(SURF.plaster, { fachada: f.a, extra: { emissiveMap: f.few, emissive: 0xffffff, emissiveIntensity: 0.9 } });
-  Mat.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); Mat.glow.uvs = 1;
+  Mat.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); if (Opt.hdr !== false) Mat.glow.color.setScalar(2.4); Mat.glow.uvs = 1;
   Mat.glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d0, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3, depthWrite: false }); Mat.glass.uvs = 1;
   Mat.char = charMaterial();
   const sp = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
@@ -88,7 +88,7 @@ class Geo {
 const MX = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(s, s, s));
 
 // ---------- personagens ----------
-const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02], [3, 0, 1.6, 0.0], [3, 0, 1.6475, 0.08], [3, 0, 1.669, 0.094], [7, -0.22, 0.81, 0.007], [5, 0.22, 0.81, 0.007], [9, 0.1, 0.09, -0.004], [11, -0.1, 0.09, -0.004]]; // 13 queixo, 14 pálpebras, 15 sobrancelhas, 16 e 17 dedos, 18 e 19 pés
+const BONES = [[-1, 0, 0.95, 0], [0, 0, 1.08, 0], [1, 0, 1.28, 0], [2, 0, 1.5, 0], [2, 0.185, 1.42, 0], [4, 0.215, 1.14, 0], [2, -0.185, 1.42, 0], [6, -0.215, 1.14, 0], [0, 0.095, 0.92, 0], [8, 0.1, 0.49, 0], [0, -0.095, 0.92, 0], [10, -0.1, 0.49, 0], [7, -0.22, 0.86, 0.02], [3, 0, 1.6, 0.0], [3, 0, 1.6475, 0.08], [3, 0, 1.669, 0.094], [7, -0.22, 0.81, 0.007], [5, 0.22, 0.81, 0.007], [9, 0.1, 0.09, -0.004], [11, -0.1, 0.09, -0.004], [3, 0, 1.5685, 0.09], [3, 0, 1.645, -0.015], [21, 0, 1.52, -0.02]]; // 20 lábio de cima, 21 e 22 cabelo solto, 13 queixo, 14 pálpebras, 15 sobrancelhas, 16 e 17 dedos, 18 e 19 pés
 const J = { H: 0, S: 1, C: 2, N: 3, AL: 4, FL: 5, AR: 6, FR: 7, LL: 8, SL: 9, LR: 10, SR: 11 };
 const SKIN = { a: '#e2b08c', b: '#c68a62', c: '#8d5a3b', d: '#5f3b28', z: '#8f9a86', z2: '#7c8478', z3: '#a39c90' };
 const charGeoCache = {};
@@ -138,7 +138,7 @@ const DIRS = []; for (let i = 0; i < 22; i++) { const y = 1 - (i + 0.5) / 11, r 
 function pontosDe(g) {
   if (g.userData.pts) return g.userData.pts; const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, best = {};
   for (let i = 0; i < P.count; i++) { let b = I.getX(i), w = W.getX(i); if (W.getY(i) > w) { b = I.getY(i); w = W.getY(i); } if (w < 0.6) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), B = best[b] || (best[b] = DIRS.map(() => [-1e9, 0])); for (let k = 0; k < 22; k++) { const d = DIRS[k], v = x * d[0] + y * d[1] + z * d[2]; if (v > B[k][0]) { B[k][0] = v; B[k][1] = i; } } }
-  const out = []; for (const b in best) { let a = +b, up = a; while (up > 11) up = BONES[up][0]; for (const i of new Set(best[b].map((q) => q[1]))) out.push({ b: a, j: up, g: GRUPO[up], x: P.getX(i) - BONES[a][1], y: P.getY(i) - BONES[a][2], z: P.getZ(i) - BONES[a][3], w: new V3() }); }
+  const out = []; for (const b in best) { if (+b > 20) continue; let a = +b, up = a; while (up > 11) up = BONES[up][0]; for (const i of new Set(best[b].map((q) => q[1]))) out.push({ b: a, j: up, g: GRUPO[up], x: P.getX(i) - BONES[a][1], y: P.getY(i) - BONES[a][2], z: P.getZ(i) - BONES[a][3], w: new V3() }); }
   return g.userData.pts = out;
 }
 const DEITA = { dead: 1, lie: 1, vira: 1, floor: 1 }, SOLTO = { dead: 1, vira: 1, floor: 1, lie: 1, crawl: 1 };
@@ -149,7 +149,7 @@ class Char {
     BONES.forEach(([p], i) => { if (p >= 0) bones[p].add(bones[i]); });
     const m = this.mesh = new THREE.SkinnedMesh(g, Mat.char); m.add(bones[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
     m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = true; m.scale.setScalar(o.scale || look.scale || 1);
-    if (look.scale < 0.8) bones[3].scale.set(1.24, 1.12, 1.24); else bones[3].scale.set(0.985, 0.885, 0.97); // cabeça na proporção real (a de criança é maior)
+    if (look.scale < 0.8) bones[3].scale.set(1.24, 1.12, 1.24); else bones[3].scale.set(1.015, 0.868, 0.985); // cabeça na proporção real (a de criança é maior)
     this.geos = [near, humanGeo(look, 0.4)]; this.lodR = (look.infected ? 9 : 7) * m.scale.x * (Q.low ? 0.7 : 1);
     this.bones = bones; this.pos = m.position; this.yaw = 0; this.speed = 0; this.phase = rnd(TAU); this.gait = o.gait || 'human'; this.stance = null; this.crouch = 0; this.aim = 0; this.aimPitch = 0;
     this.cur = new Float32Array(48); this.tgt = new Float32Array(48); // 0 a 35 juntas, 36 altura, 38 e 39 pés, 40 e 41 deslocamento do quadril
@@ -292,14 +292,23 @@ class Char {
     if (Game.cam && !this.m2) { const f = Game.cam.position.distanceToSquared(this.pos), R = this.lodR * (Game.cam.fov < 47 ? 1.6 : 1), far = this.mesh.geometry === this.geos[1], w = f > (far ? R * R * 0.8 : R * R) ? 1 : 0; if (this.geos[w] !== this.mesh.geometry) this.mesh.geometry = this.geos[w]; } // longe usa a malha leve
     // rosto: pisca, abre a boca nas sílabas e mexe as sobrancelhas
     const an = this.act && this.act.name, b13 = this.bones; if ((this.bl -= dt) < -0.12) this.bl = rnd(1.6, 5); const shut = this.olhos !== undefined ? this.olhos : this.stance === 'dead' && !z || this.sleep ? 1 : this.bl < 0 ? 1 : 0.001; b13[14].scale.set(shut > 0.5 ? 1 : 0.001, shut, shut > 0.5 ? 1 : 0.001);
-    const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.abs(Math.sin(t * 15.3)) * (0.45 + 0.55 * Math.abs(Math.sin(t * 6.1)))) : this.boca !== undefined ? this.boca : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].rotation.x = this.mth * (z ? 0.42 : 0.15);
+    const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.max(0, Math.sin(t * 12.4 + Math.sin(t * 3.7) * 1.7)) * (0.30 + 0.75 * Math.abs(Math.sin(t * 2.6 + 1))) * smooth((Math.sin(t * 1.7) + 0.93) * 5)) : this.boca !== undefined ? this.boca : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].rotation.x = this.mth * (z ? 0.42 : 0.24); b13[20].position.y = 0.0685 + this.mth * 0.0042; b13[20].position.z = 0.09 + this.mth * 0.0012;
     const grip = an === 'claw' ? 0.5 : this.hk ? 1.55 : sp > 2.6 && !z ? 1.2 : z ? 0.35 : 0.12; this.gp = damp(this.gp || 0, grip, 12, dt); b13[16].rotation.z = this.gp; b13[17].rotation.z = -(sp > 2.6 && !z ? 1.2 : z ? 0.35 : this.aim > 0.5 ? 1.2 : 0.12);
+    this.cabelo(Math.min(dt, 0.05), C, sp);
     this.brow = damp(this.brow, this.mood, 7, dt); b13[15].position.y = 0.169 + this.brow * 0.006;
+  }
+  // cabelo solto: dois pêndulos presos na cabeça, puxados pela gravidade, pela freada, pela curva e pelo passo
+  cabelo(dt, C, sp) {
+    const st = this.look.style; if (st !== 'long' && st !== 'bob' && st !== 'braids' || dt <= 0) return; const h = this.hc || (this.hc = { a: [0, 0, 0, 0], v: [0, 0, 0, 0], y: this.yaw, s: sp, p: 0 }), t = this.t;
+    const pit = C[0] + C[3] + C[6] + C[9], rol = C[2] + C[5] + C[8] + C[11], vira = (h.r = damp(h.r || 0, clamp((angDiff(h.y, this.yaw) + C[10] + C[7] + C[4] - h.p) / dt, -9, 9), 20, dt)), ac = clamp((sp - h.s) / dt, -16, 16); h.y = this.yaw; h.s = sp; h.p = C[10] + C[7] + C[4];
+    const passo = Math.sin(this.phase * TAU * 2) * Math.min(sp, 6), vento = Math.sin(t * 1.3 + this.sd) * 0.018 + Math.sin(t * 2.9 + this.sd * 2) * 0.01, ax = clamp(-pit * 0.75, -0.55, 0.9) + sp * 0.065 + ac * 0.030 + passo * 0.045 + vento + Math.abs(vira) * 0.02, az = clamp(-rol * 0.75, -0.6, 0.6) + clamp(vira * 0.095, -0.45, 0.45) + Math.sin(this.phase * TAU) * Math.min(sp, 6) * 0.048 + vento * 0.7, m = (st === 'bob' ? 0.6 : 1) * smooth((this.bones[0].position.y - 0.3) / 0.3), al = [ax * m, az * m, (ax * 0.6 - h.a[0] * 0.15 - h.v[0] * 0.09) * m, (az * 0.6 - h.a[1] * 0.15 - h.v[1] * 0.09) * m];
+    for (let n = Math.ceil(dt / 0.017), d = dt / n; n > 0; n--) for (let i = 0; i < 4; i++) { h.v[i] += ((al[i] - h.a[i]) * (i < 2 ? 95 : 60) - h.v[i] * (i < 2 ? 7.5 : 5.5)) * d; h.a[i] = clamp(h.a[i] + h.v[i] * d, i & 1 ? -0.5 : i ? -0.3 : -0.16, i & 1 ? 0.5 : 0.85); }
+    this.bones[21].rotation.set(h.a[0], 0, h.a[1]); this.bones[22].rotation.set(h.a[2], 0, h.a[3]);
   }
   // ---------- transformação ----------
   // duas peles no mesmo esqueleto: a infecção avança do pescoço e troca uma pela outra
   infectar(look) {
-    const v = this.vt = { value: 0 }, [a, b] = [0, 1].map((l) => charMaterial({ v, l })), m = this.mesh, det = Q.low ? 0.6 : 1; this.lk2 = look; m.geometry = humanGeo(this.look, det); m.material = a; const m2 = this.m2 = new THREE.SkinnedMesh(humanGeo(look, det), b); m2.bind(m.skeleton, m.bindMatrix); m2.boundingSphere = m.boundingSphere; m2.castShadow = false; m.add(m2); this.vq = 0; this.va = 0; return this;
+    const v = this.vt = { value: 0 }, [a, b] = [0, 1].map((l) => Hdr.poe(charMaterial({ v, l }))), m = this.mesh, det = Q.low ? 0.6 : 1; this.lk2 = look; m.geometry = humanGeo(this.look, det); m.material = a; const m2 = this.m2 = new THREE.SkinnedMesh(humanGeo(look, det), b); m2.bind(m.skeleton, m.bindMatrix); m2.boundingSphere = m.boundingSphere; m2.castShadow = false; m.add(m2); this.vq = 0; this.va = 0; return this;
   }
   // fim da transformação: vira de vez o infectado, no lugar em que ficou de pé
   virou(gait = 'recent') {
