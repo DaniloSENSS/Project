@@ -30,3 +30,15 @@ Inclui as 9 fases do roteiro, uma missão extra, telejornal de abertura e de enc
 - **Testar no computador (desenvolvimento):** abra `docs/ultimo-sinal/index.html?touch`.
 
 Tudo (modelos, texturas, música e sons) é gerado por código. De fora, só o three.js 0.160.0 (licença MIT) e a fonte Barlow (licença OFL), guardados em `vendor/`. Não há servidor nem chaves; o progresso fica só no navegador.
+
+## Jogo: A Lua na Garrafa
+
+Jogo 2D de pular, em `docs/lua-na-garrafa/`, com folclore brasileiro e visual de xilogravura de cordel. A Cuca prendeu a Lua numa garrafa, e o Saci sobe a samaúma para soltá-la.
+
+O Saci quica sozinho. Arrastar o dedo guia, e um toque rápido gira o redemoinho, que gasta a luz dos vagalumes. São 5 fases (mata, igarapé, Boitatá, Mula sem cabeça e Cuca), 15 sacis para libertar, feira com melhorias e gorros, e uma subida sem fim que abre depois do final. É um jogo para celular, em pé; no computador aparece um aviso, com opção de experimentar com o mouse.
+
+- **On-line (depois de entrar na `main`):** https://danilosenss.github.io/Project/lua-na-garrafa/
+- **Instalar no celular:** abra o link no Chrome → menu ⋮ → "Instalar app". Depois da primeira visita funciona offline.
+- **APK Android:** o GitHub Actions (`.github/workflows/apk-lua-na-garrafa.yml`) gera o `LuaNaGarrafa.apk` a cada atualização; na `main`, ele também vai para a aba **Releases**.
+
+Desenhos, música e sons são gerados por código. De fora, só as fontes Alfa Slab One e Zilla Slab (licença OFL), guardadas em `vendor/`. Não há servidor nem chaves; o progresso fica só no navegador.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>A Lua na Garrafa</title>
+<meta name="claude:search" content="Jogo de pular para celular, em português, com folclore brasileiro e visual de xilogravura de cordel. O Saci quica galho acima numa samaúma, guiado com um dedo, junta vagalumes, gira o redemoinho e enfrenta Iara, Boitatá, Mula sem cabeça e a Cuca em cinco fases, mais uma subida sem fim. Lembra Doodle Jump.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A Cuca prendeu a Lua numa garrafa. Suba a samaúma com o Saci e traga o luar de volta.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A Lua na Garrafa: jogo para celular">
+<meta property="og:description" content="A Cuca prendeu a Lua numa garrafa. Suba a samaúma com o Saci e traga o luar de volta.">
+<meta property="og:url" content="https://danilosenss.github.io/Project/lua-na-garrafa/">
+<meta property="og:image" content="https://danilosenss.github.io/Project/lua-na-garrafa/icons/capa.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1320">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="palco">
+  <canvas id="tela" aria-label="Jogo A Lua na Garrafa"></canvas>
+  <button id="pausar" type="button" aria-label="Pausar" hidden><i></i></button>
+  <div id="aviso" role="status"></div>
+
+  <section id="menu" class="tela"><h1>A Lua na Garrafa</h1><div class="mb"><button id="jogar" type="button">Jogar</button><div><button id="mFases" class="sec" type="button">Fases</button><button id="mSemFim" class="sec" type="button">Subida sem fim</button><button id="mFeira" class="sec" type="button">Feira</button><button id="som" class="sec" type="button">Som ligado</button></div></div></section>
+  <section id="cordel" class="tela papel" hidden><canvas id="figura" aria-hidden="true"></canvas><h2 id="cTit"></h2><p id="verso"></p><p id="cDica"></p><button id="cVai" type="button">Continuar</button></section>
+  <section id="fases" class="tela papel" hidden><h2>Fases</h2><p id="fSacis"></p><div id="fLista"></div><button id="fVolta" class="sec" type="button">Voltar</button></section>
+  <section id="feira" class="tela papel" hidden><h2>Feira</h2><p id="fvL"></p><div id="fvLista"></div><div id="fvG"></div><button id="fvVolta" type="button">Continuar</button></section>
+  <section id="result" class="tela caixa" hidden><div><h2 id="rT"></h2><div id="rL"></div><div id="rB"></div></div></section>
+  <section id="pausa" class="tela caixa" hidden><div><h2>Pausa</h2><button id="pVai" type="button">Continuar</button><button id="pRe" class="sec" type="button">Recomeçar</button><button id="pSom" class="sec" type="button">Som ligado</button><button id="pMenu" class="sec" type="button">Menu</button></div></section>
+  <section id="pc" class="tela" hidden><h1>A Lua na Garrafa</h1><p>Este jogo foi feito para celular. Abra este mesmo endereço no telefone para jogar com o dedo.</p><button id="pcVai" class="sec" type="button">Experimentar com o mouse</button></section>
+</main>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
