@@ -55,7 +55,19 @@ class Level {
     const ch = this.h(x + 1 + dx * 1.1, z + 1 + dz * 1.1); const A = [b[0], y0, b[2]], B = [a[0], y0, a[2]], C = [a[0], y1, a[2]], D = [b[0], y1, b[2]];
     this.g(m).quad(A, B, C, D, [dx, 0, dz], c0, [[u1, y0 / s], [u0, y0 / s], [u0, y1 / s], [u1, y1 / s]], c1, [y0, y0, y1, y1].map((y) => [0, y - ch, -1, topo - y]));
   }
-  finish() { for (const m in this.geos) { const me = new THREE.Mesh(this.geos[m].build(), Mat[m]); me.receiveShadow = m !== 'glow'; me.castShadow = m !== 'glow' && m !== 'glass'; me.geometry.computeBoundingSphere(); this.scene.add(me); this['mesh_' + m] = me; } this.geos = {}; }
+  // o cenário é cortado em blocos de 20 m: a placa de vídeo só recebe os que estão na frente da câmera e antes da neblina fechar
+  finish() {
+    const LADO = 20; this.blocos = [];
+    const poe = (m, g) => { const me = new THREE.Mesh(g.build(), Mat[m]); me.receiveShadow = m !== 'glow'; me.castShadow = m !== 'glow' && m !== 'glass'; me.geometry.computeBoundingSphere(); me.matrixAutoUpdate = false; this.scene.add(me); return me; };
+    for (const m in this.geos) {
+      const g = this.geos[m], n = g.p.length / 9; if (m === 'glow' || m === 'glass' || n < 240) { this['mesh_' + m] = poe(m, g); continue; }
+      const b = new Map(), P = g.p; for (let t = 0; t < n; t++) { const i = t * 9, k = Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / LADO) * 4096 + Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / LADO); let q = b.get(k); if (!q) b.set(k, q = new Geo()); for (const [a, w] of [['p', 3], ['n', 3], ['c', 3], ['u', 2], ['l', 4]]) { const src = g[a], dst = q[a], o = t * 3 * w; for (let c = 0; c < 3 * w; c++) dst.push(src[o + c]); } }
+      for (const q of b.values()) this.blocos.push(poe(m, q));
+    }
+    this.geos = {};
+  }
+  // esconde os blocos que a neblina já cobriu por inteiro (com céu não: a silhueta dos prédios aparece contra ele)
+  corta(cam) { const f = this.scene.fog; if (!f || !f.density || this.def.sky) return; const R = 2.7 / f.density, c = cam.position; for (const b of this.blocos) { const s = b.geometry.boundingSphere, d = R + s.radius; b.visible = c.distanceToSquared(s.center) < d * d; } }
   // colisor em caixa
   solid(cx, cz, w, d, h, o = {}) {
     const y = o.y === undefined ? this.h(cx, cz) : o.y, b = Object.assign({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, y0: y, y1: y + h, on: true, nav: true }, o); this.boxes.push(b);
@@ -154,7 +166,7 @@ class Level {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const I = i + di, K = (j + dj) * nx + I; if (I < 0 || I >= nx || K < 0 || K >= f.length || f[K] < 0 || f[K] >= best || this.navH[K] - this.navH[k] > 0.5) continue; if (di && dj && (this.nav[j * nx + I] || this.nav[(j + dj) * nx + i])) continue; best = f[K]; bi = di; bj = dj; }
     if (!bi && !bj) return null; const X = i + bi + 0.5 - x, Z = j + bj + 0.5 - z, l = Math.hypot(X, Z) || 1; return { x: X / l, z: Z / l, d: best };
   }
-  dispose() { this.scene.traverse((o) => { if (o.geometry && !Object.values(charGeoCache).includes(o.geometry)) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isSprite) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  dispose() { this.scene.traverse((o) => { if (o.geometry && o.geometry !== Real.g && !Object.values(charGeoCache).includes(o.geometry)) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isSprite) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
 }
 
 // ---------- objetos de cena (letras minúsculas dos mapas) ----------

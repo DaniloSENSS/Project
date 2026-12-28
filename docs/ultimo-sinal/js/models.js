@@ -153,9 +153,13 @@ class Char {
     this.geos = [near, humanGeo(look, 0.4)]; this.lodR = (look.infected ? 9 : 7) * m.scale.x * (Q.low ? 0.7 : 1);
     this.bones = bones; this.pos = m.position; this.yaw = 0; this.speed = 0; this.phase = rnd(TAU); this.gait = o.gait || 'human'; this.stance = null; this.crouch = 0; this.aim = 0; this.aimPitch = 0;
     this.cur = new Float32Array(48); this.tgt = new Float32Array(48); // 0 a 35 juntas, 36 altura, 38 e 39 pés, 40 e 41 deslocamento do quadril
-    this.sd = rnd(100); this.m = Math.random() < 0.5 ? -1 : 1; this.phase = Math.random(); this.kl = 14; this.ready = 0; this.acc = 0; this.bank = 0; this.osp = 0; this.oyaw = 0; this.ox = this.oz = null; this.dir = [0, 1]; this.fd = 0; this.rise = 0; this.stm = rnd(2, 6); this.tic = [0, 0, 0]; this.hv = 1; this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = look.old ? 0.9 : 0; this.brow = 0; this.mth = 0; this.held = {};
+    this.sd = rnd(100); this.m = Math.random() < 0.5 ? -1 : 1; this.phase = Math.random(); this.kl = 14; this.ready = 0; this.acc = 0; this.bank = 0; this.osp = 0; this.oyaw = 0; this.ox = this.oz = null; this.dir = [0, 1]; this.fd = 0; this.rise = 0; this.stm = rnd(2, 6); this.tic = [0, 0, 0]; this.hv = 1; this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = look.old ? 0.9 : 0; this.brow = 0; this.mth = 0; this.held = {}; if (look.real) { Real.carrega(); Real.poe(this); }
   }
-  hold(kind) { this.hk = kind; for (const k in this.held) this.held[k].visible = false; if (!kind) return; if (!this.held[kind]) { this.held[kind] = propMesh(kind); this.held[kind].rotation.x = { gun: 1.57, gunsil: 1.57, rifle: 1.57, syringe: 1.57, mic: 2.9, radio: 2.9, pipe: 0.75, paper: 1.2 }[kind] || 0; this.bones[12].add(this.held[kind]); } this.held[kind].visible = true; }
+  // rosto e mãos do modelo realista: piscar, abrir a boca, sobrancelha e fechar a mão
+  rosto(shut = 0) {
+    const f = this.mesh.morphTargetInfluences; if (!f) return; const m = this.mth, o = m * (0.5 + 0.5 * Math.sin(this.t * 5.3)); f[0] = shut > 0.5 ? 1 : 0.16; f[1] = m * 0.8 - o * 0.2; f[2] = o * 0.6; f[3] = clamp(-this.brow) * 0.7; f[4] = clamp(this.brow) * 0.7; f[5] = clamp(-this.bones[17].rotation.z / 1.45); f[6] = clamp(this.bones[16].rotation.z / 1.45);
+  }
+  hold(kind) { this.hk = kind; for (const k in this.held) this.held[k].visible = false; if (!kind) return; if (!this.held[kind]) { this.held[kind] = propMesh(kind); this.held[kind].rotation.x = { gun: 1.57, gunsil: 1.57, rifle: 1.57, syringe: 1.57, mic: 2.9, radio: 2.9, pipe: 0.75, paper: 1.2 }[kind] || 0; this.bones[12].add(this.held[kind]); } this.held[kind].visible = true; if (this.real) this.held[kind].position.set(0, ...{ gun: [0, 0.07], gunsil: [0, 0.07], rifle: [0.12, 0.12] }[kind] || [0, 0]); }
   do(name, dur) { this.act = { name, t: 0, dur }; this.hv = Math.random() < 0.5 ? -1 : 1; }
   face(x, z) { this.yaw = Math.atan2(x - this.pos.x, z - this.pos.z); }
   set(x, y, z, yaw) { this.pos.set(x, y, z); if (yaw !== undefined) this.yaw = yaw; return this; }
@@ -192,7 +196,7 @@ class Char {
       if (this.ready > 0.01) { // guarda: base aberta, arma pronta
         const c = this.ready * (1 - r) * (1 - this.aim); T[36] -= 0.05 * c; plant[0] += 0.17 * c * (1 - mv); plant[1] -= 0.17 * c * (1 - mv); ad(J.H, 0.05 * c, 0.16 * c); ad(J.S, 0.12 * c, 0.1 * c); ad(J.N, -0.12 * c, -0.26 * c); s(J.AR, lerp(T[18], -0.55 + Math.sin(t * 2.1) * 0.03, c), 0, lerp(T[20], -0.22, c)); s(J.FR, lerp(T[21], -1.45, c), 0, lerp(T[23], 0.15, c)); s(J.AL, lerp(T[12], -0.5, c), 0, lerp(T[14], 0.12, c)); s(J.FL, lerp(T[15], -1.5, c), 0, lerp(T[17], -0.55, c)); }
       if (this.crouch) { const c = this.crouch; T[36] -= 0.27 * c; ad(J.H, 0.12 * c); ad(J.S, 0.3 * c); ad(J.C, 0.16 * c); ad(J.N, -0.5 * c); ad(J.AL, -0.3 * c); ad(J.AR, -0.3 * c); ad(J.FL, -0.6 * c); ad(J.FR, -0.5 * c); plant[0] += 0.12 * c * (1 - mv); plant[1] -= 0.16 * c * (1 - mv); wd[0] += 0.03 * c; wd[1] += 0.03 * c; }
-      if (this.aim) { const c = this.aim, q = this.aimPitch; plant[0] += 0.12 * c * (1 - mv); plant[1] -= 0.12 * c * (1 - mv); s(J.AR, lerp(T[18], -1.5 + q, c), 0.1 * c, 0.16 * c); s(J.FR, lerp(T[21], -0.05, c)); s(J.AL, lerp(T[12], -1.36 + q, c), 0, -0.5 * c); s(J.FL, lerp(T[15], -0.35, c)); ad(J.C, 0.02); }
+      if (this.aim) { const c = this.aim, q = this.aimPitch; plant[0] += 0.12 * c * (1 - mv); plant[1] -= 0.12 * c * (1 - mv); s(J.AR, lerp(T[18], -1.5 + q, c), 0.1 * c, 0.16 * c); s(J.FR, lerp(T[21], -0.05, c)); s(J.AL, lerp(T[12], (this.real ? -1.29 : -1.36) + q, c), 0, (this.real ? -0.385 : -0.5) * c); s(J.FL, lerp(T[15], -0.35, c)); ad(J.C, 0.02); }
     } else {
       // tique: a cabeça trava e salta, como se o corpo falhasse
       const n = Math.floor(t * 6 + sd), hh = hash2(n, sd | 0); const tk = hh > 0.86 ? 1 : 0; for (let i = 0; i < 3; i++) this.tic[i] = damp(this.tic[i], tk * (hash2(n, i + 3) - 0.5), tk ? 30 : 7, dt); const [t0, t1, t2] = this.tic, bad = M > 0 ? 0 : 1;
@@ -295,7 +299,7 @@ class Char {
     const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.max(0, Math.sin(t * 12.4 + Math.sin(t * 3.7) * 1.7)) * (0.30 + 0.75 * Math.abs(Math.sin(t * 2.6 + 1))) * smooth((Math.sin(t * 1.7) + 0.93) * 5)) : this.boca !== undefined ? this.boca : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].rotation.x = this.mth * (z ? 0.42 : 0.24); b13[20].position.y = 0.0685 + this.mth * 0.0042; b13[20].position.z = 0.09 + this.mth * 0.0012;
     const grip = an === 'claw' ? 0.5 : this.hk ? 1.55 : sp > 2.6 && !z ? 1.2 : z ? 0.35 : 0.12; this.gp = damp(this.gp || 0, grip, 12, dt); b13[16].rotation.z = this.gp; b13[17].rotation.z = -(sp > 2.6 && !z ? 1.2 : z ? 0.35 : this.aim > 0.5 ? 1.2 : 0.12);
     this.cabelo(Math.min(dt, 0.05), C, sp);
-    this.brow = damp(this.brow, this.mood, 7, dt); b13[15].position.y = 0.169 + this.brow * 0.006;
+    this.brow = damp(this.brow, this.mood, 7, dt); b13[15].position.y = 0.169 + this.brow * 0.006; if (this.real) this.rosto(shut);
   }
   // cabelo solto: dois pêndulos presos na cabeça, puxados pela gravidade, pela freada, pela curva e pelo passo
   cabelo(dt, C, sp) {

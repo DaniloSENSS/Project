@@ -172,7 +172,7 @@ const Game = {
       this.fx.update(g, this); this.camera(dt); const f = this.cine ? this.cam.position : this.P.pos; L.updLights(dt, f.x, f.z); if (L.dome) L.dome.position.copy(this.cam.position);
       UI.frame(dt);
     }
-    Hdr.render(L.scene, this.cam, dt); Input.end();
+    L.corta(this.cam); Hdr.render(L.scene, this.cam, dt); Input.end();
   },
   update(dt) {
     this.P.update(dt); for (const f of this.foes) f.update(dt); this.foes = this.foes.filter((f) => !f.gone);

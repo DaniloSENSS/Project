@@ -481,7 +481,7 @@ function charMaterial(mo) { // mo: { v: avanço da infecção 0 a 1, l: 0 pele v
 }
 
 const LOOKS = {
-  caio: { skin: '#9a694c', foto: 1, fade: 1, samu: 1, hair: '#221915', style: 'short', iris: '#3d2415', acne: 0, face: { nose: 1.0, brow: 1.35, jaw: 0.93, cheek: 0.9, chin: 1.0, lips: 0.95, wide: 1.12, larg: 0.91 }, top: '#191f38', shirt: 'farda', arms: 'short', glove: 1, pants: '#181d33', cargo: 1, shoes: '#161617', belt: '#141517', bulk: 1.06 },
+  caio: { skin: '#9a694c', real: 1, foto: 1, fade: 1, samu: 1, hair: '#221915', style: 'short', iris: '#3d2415', acne: 0, face: { nose: 1.0, brow: 1.35, jaw: 0.93, cheek: 0.9, chin: 1.0, lips: 0.95, wide: 1.12, larg: 0.91 }, top: '#191f38', shirt: 'farda', arms: 'short', glove: 1, pants: '#181d33', cargo: 1, shoes: '#161617', belt: '#141517', bulk: 1.06 },
   lia: { skin: 'b', female: 1, hair: '#2a1a14', style: 'bun', iris: '#5a3b1c', face: { nose: 0.88, wide: 0.9, cheek: 1.1, lips: 1.15, chin: 0.9 }, lip: '#a35a4c', top: '#5f8f8a', shirt: 'none', coat: '#dcdcd4', coatType: 'lab', pants: '#3a4048', shoes: '#4a3a30', glasses: '#3a2320', glassRound: 1, watch: 1 },
   helena: { skin: 'a', female: 1, hair: '#5a3826', style: 'bob', iris: '#3f5d4a', face: { nose: 0.86, wide: 0.85, cheek: 1.3, lips: 1.35, chin: 0.95 }, lip: '#b02a34', top: '#f0ece2', coat: '#7a1f2b', shirt: 'dress', earring: '#e3c36a', lapelMic: 1, ring: 1, pants: '#22242c', shoes: '#1c1418' },
   bento: { skin: 'c', hair: '#c9c4ba', style: 'capb', capc: '#4c5a3c', beard: '#cfcabf', beardLen: 0.012, iris: '#3a2414', face: { nose: 1.2, wide: 1.35, brow: 1.3, jaw: 1.06, lips: 0.9, age: 1 }, top: '#8a5a32', plaid: 1, pants: '#3a4654', bulk: 1.12, vest: '#3c4430', tools: 1, cargo: 1, belt: '#4a2f1c', pouches: '#4a2f1c', shoes: '#4a3220', watch: 1 },
@@ -515,4 +515,4 @@ const ZL = {
   first: [{ skin: '#a88a80', infected: 1, jaw: 1, eyes: 0, style: 'bald', top: '#8a5550', pants: '#5a4340', bulk: 1.75, fungus: 1, lumps: 16, lumpGlow: 0.25, spikes: 7, short: 1, scale: 1.65, hd: 1 }],
   brandt: [{ beard: '#a9a8a6', beardLen: 0.004, barba: 'cavanhaque', skin: '#9c9088', infected: 1, jaw: 1, style: 'short', hair: '#b8b8b8', top: '#8c8880', coat: '#23262e', pants: '#1c1e25', bulk: 1.5, bigArm: 2.3, lumps: 12, lumpGlow: 0.9, lumpc: '#a02f38', spikes: 9, scale: 1.4, hd: 1 }],
 };
-addEventListener('load', () => TexMat.one('caio', 'cor', 1024)); // o rosto do socorrista já fica pronto no menu
+addEventListener('load', () => { TexMat.one('caio', 'cor', 1024); if (IS_PHONE) Real.carrega(); }); // o rosto do socorrista já fica pronto no menu
