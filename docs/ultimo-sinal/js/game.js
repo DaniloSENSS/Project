@@ -19,7 +19,7 @@ const Game = {
   state: 'menu', L: null, P: null, foes: [], items: [], inter: [], npcs: [], waiters: [], actors: {}, run: NEWRUN(), heat: 0, noiseLv: 0, ear: null, dt: 0, time: 0, skipping: false, cine: null, token: 0, fires: [], shake: 0, slow: 1, bossRef: null,
   init() {
     const cv = $('game'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: !Q.low && Opt.hdr === false, powerPreference: 'high-performance' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.type = THREE.PCFSoftShadowMap; this.pr = Math.min(devicePixelRatio || 1, Q.low ? 1.25 : 1.75); r.shadowMap.enabled = !Q.low;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.type = THREE.PCFSoftShadowMap; this.pr = Math.min(devicePixelRatio || 1, Q.low ? 1.75 : 2.25); r.shadowMap.enabled = !Q.low;
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.08, 500); this.resize(); addEventListener('resize', () => this.resize()); initMaterials(); Hdr.init(r);
     const t = this.torch = new THREE.SpotLight(0xfff0d2, 0, 30, 0.5, 0.65, 1.35); if (!Q.low) { t.castShadow = true; t.shadow.mapSize.set(1024, 1024); t.shadow.bias = -0.002; t.shadow.normalBias = 0.03; t.shadow.camera.near = 0.4; t.shadow.camera.far = 26; }
     this.flash = new THREE.PointLight(0xffc070, 0, 14, 1.6); this.fill = new THREE.PointLight(0xfff1e0, 0, 7, 1.2); this.fx = new FX(); bindTouch();
@@ -27,11 +27,12 @@ const Game = {
     this.avg = 16;
   },
   resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); },
+  semSombra() { this.torch.castShadow = false; this.L.scene.traverse((o) => { if (o.isLight) o.castShadow = false; }); },
   save() { Store.set('run', this.run); },
   // ---------- cenas ----------
   load(def) {
     this.token++; this.waiters = []; this.foes = []; this.items = []; this.inter = []; this.npcs = []; this.actors = {}; this.cine = null; this.heat = this.noiseLv = 0; this.fires = []; this.bossRef = null; this.follow = null; this.slow = 1; this.shake = 0; this.beams = []; this.hordeOn = null; this.goalAt = null; this.extraMarks = [];
-    UI.clear(); if (this.L) this.L.dispose(); this.L = new Level(def); const s = this.L.scene; s.add(this.torch, this.torch.target, this.flash, this.fill, this.fx.pts, this.fx.rainGeo(def.rain), ...this.fx.fireSprites()); this.fx.reset(def);
+    UI.clear(); if (this.L) this.L.dispose(); this.L = new Level(def); const s = this.L.scene; s.add(this.torch, this.torch.target, this.flash, this.fill, this.fx.pts, this.fx.rainGeo(def.rain), ...this.fx.fireSprites()); this.fx.reset(def); if (LEVE.value) this.semSombra();
     Au.ambience(def.chord, def.wind === undefined ? 0.04 : def.wind, def.rain ? 0.05 : 0, def.mood); Au.room(def.outdoor || def.open); Au.tense(0);
     this.P = new Player(this, def.caio); s.add(this.P.ch.mesh); this.actors.caio = this.P.ch;
     const st = (this.L.at.S || [{ x: this.L.W, z: this.L.H }])[0]; this.P.place(st.x, st.z, def.yaw || 0); this.r.toneMappingExposure = def.exposure || 1.4; Hdr.ambiente(def);
@@ -43,7 +44,7 @@ const Game = {
   async start(node, step = 0) {
     const R = this.run; R.node = node; R.step = step; R.max = Math.max(R.max, node); const N = FLOW[node]; if (!N) { UI.menu(); return; } this.save(); this.skipping = false;
     const tk = ++this.token; this.state = 'load'; await UI.card(N, step > 0); if (tk !== this.token) return;
-    const def = typeof N.def === 'function' ? N.def(R) : N.def; this.load(def); const tk2 = this.token; this.snap = this.snap && step > 0 && this.snap.node === node ? this.snap : { node, inv: { ...R.inv }, rescued: [...R.rescued], flags: { ...R.flags } };
+    const def = typeof N.def === 'function' ? N.def(R) : N.def; await Promise.race([Promise.all(Real.elenco(def)), new Promise((r) => setTimeout(r, 12000))]); if (tk !== this.token) return; this.load(def); const tk2 = this.token; this.snap = this.snap && step > 0 && this.snap.node === node ? this.snap : { node, inv: { ...R.inv }, rescued: [...R.rescued], flags: { ...R.flags } };
     if (step > 0 || N.kind !== 'cine') { R.inv = { ...this.snap.inv }; R.rescued = [...this.snap.rescued]; R.flags = { ...this.snap.flags }; if (R.inv.gun && R.inv.ammo + R.inv.clip < 8) R.inv.ammo = 8; if (R.inv.med < 1) R.inv.med = 1; for (const v of [...this.npcs]) if (v.vic && R.rescued.includes(v.vic)) this.remove(v); }
     this.state = N.kind === 'cine' ? 'cine' : 'play'; this.P.stats(); UI.mode(N.kind === 'cine' ? 'cine' : 'play'); UI.cardOff(); UI.hud(); Input.reset();
     const steps = def.steps || [def.run]; if (!N.kind && !N.fast && step === 0) { await this.opening(N); if (tk2 !== this.token) return; }
@@ -158,8 +159,8 @@ const Game = {
   frame(dt) {
     const L = this.L; if (!L) { Input.end(); return; }
     if (Input.hit.pause && ['play', 'talk', 'cine'].includes(this.state)) { UI.pause(); }
-    this.avg = lerp(this.avg, dt * 1000, 0.03); if (this.state === 'play' && this.avg > 30 && this.pr > 0.7 && !this.manual) { this.pr = Math.max(0.7, this.pr * 0.88); this.avg = 18; this.resize(); }
-    else if (this.state === 'play' && this.avg > 32 && !this.manual && !LEVE.value) { LEVE.value = 1; this.avg = 18; } // materiais sem relevo
+    this.avg = lerp(this.avg, dt * 1000, 0.03); if (this.state === 'play' && this.avg > 30 && this.pr > (LEVE.value ? 0.85 : 1) && !this.manual) { this.pr = Math.max(LEVE.value ? 0.85 : 1, this.pr * 0.88); this.avg = 18; this.resize(); }
+    else if (this.state === 'play' && this.avg > 32 && !this.manual && !LEVE.value) { LEVE.value = 1; this.avg = 18; this.semSombra(); } // materiais sem relevo e luzes sem sombra
     else if (this.state === 'play' && this.avg > 34 && !this.manual && Hdr.on) { Hdr.on = false; this.avg = 18; } // último recurso: sem HDR
     if (this.state !== 'pause' && this.state !== 'choice') {
       this.time += dt; const g = dt * this.slow;

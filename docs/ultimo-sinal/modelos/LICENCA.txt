@@ -1,4 +1,4 @@
-O modelo socorrista.bin e as texturas tex/socorrista_* são derivados do Microsoft Rocketbox Avatar Library
+Os modelos .bin desta pasta e as texturas tex/<mesmo nome>_cor.webp e tex/<mesmo nome>_relevo.jpg são derivados do Microsoft Rocketbox Avatar Library
 (https://github.com/microsoft/Microsoft-Rocketbox), alterados para este jogo.
 
 MIT License

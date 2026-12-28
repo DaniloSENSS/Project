@@ -166,7 +166,7 @@ class Level {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const I = i + di, K = (j + dj) * nx + I; if (I < 0 || I >= nx || K < 0 || K >= f.length || f[K] < 0 || f[K] >= best || this.navH[K] - this.navH[k] > 0.5) continue; if (di && dj && (this.nav[j * nx + I] || this.nav[(j + dj) * nx + i])) continue; best = f[K]; bi = di; bj = dj; }
     if (!bi && !bj) return null; const X = i + bi + 0.5 - x, Z = j + bj + 0.5 - z, l = Math.hypot(X, Z) || 1; return { x: X / l, z: Z / l, d: best };
   }
-  dispose() { this.scene.traverse((o) => { if (o.geometry && o.geometry !== Real.g && !Object.values(charGeoCache).includes(o.geometry)) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isSprite) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  dispose() { this.scene.traverse((o) => { if (o.geometry && !o.geometry.userData.fica && !Object.values(charGeoCache).includes(o.geometry)) o.geometry.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isSprite) o.material.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
 }
 
 // ---------- objetos de cena (letras minúsculas dos mapas) ----------

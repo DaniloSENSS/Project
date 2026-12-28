@@ -29,4 +29,4 @@ Inclui as 9 fases do roteiro, uma missão extra, telejornal de abertura e de enc
 - **APK Android:** o GitHub Actions (`.github/workflows/apk-ultimo-sinal.yml`) gera o `UltimoSinal.apk` a cada atualização; na `main`, ele também vai para a aba **Releases**.
 - **Testar no computador (desenvolvimento):** abra `docs/ultimo-sinal/index.html?touch`.
 
-Tudo (modelos, texturas, música e sons) é gerado por código. De fora, só o three.js 0.160.0 (licença MIT) e a fonte Barlow (licença OFL), guardados em `vendor/`. O modelo 3D do Caio é a exceção: vem do Microsoft Rocketbox (licença MIT, em `docs/ultimo-sinal/modelos/LICENCA.txt`), convertido por `tools/realista`. Não há servidor nem chaves; o progresso fica só no navegador.
+Tudo (modelos, texturas, música e sons) é gerado por código. De fora, só o three.js 0.160.0 (licença MIT) e a fonte Barlow (licença OFL), guardados em `vendor/`. Os modelos 3D das pessoas são a exceção: vêm do Microsoft Rocketbox (licença MIT, em `docs/ultimo-sinal/modelos/LICENCA.txt`), convertido por `tools/realista`. Não há servidor nem chaves; o progresso fica só no navegador.

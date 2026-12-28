@@ -113,9 +113,9 @@ function propMesh(kind) { // objetos de mão
 const VIRA = [
   { t: 0, y: 0.13, H: [-1.54], S: [0.05], C: [0.05], N: [0.1, 0.25], AL: [0.05, 0, 0.3], AR: [-0.1, 0, -0.25], LL: [-0.05, 0, 0.08], LR: [-0.2, 0, -0.05], SR: [0.3], FR: [-0.5], p: 0.5 },
   { t: 1.2, y: 0.13, x: 0.15, H: [-1.54], S: [0.05], C: [0.05], N: [0.1, 0.35], AL: [0.05, 0, 0.3], AR: [-0.1, 0, -0.3], LL: [-0.05, 0, 0.08], LR: [-0.2, 0, -0.05], SR: [0.3], FR: [-0.7], FL: [-0.3], p: 0.5 },
-  { t: 1.8, y: 0.27, x: 1, H: [-1.5], S: [-0.42], C: [-0.5], N: [-0.75, 0.1], AL: [0.35, 0, 1.0], AR: [0.3, 0, -0.9], FL: [-0.9], FR: [-1.0], LL: [-0.5, 0, 0.1], SL: [1.05], LR: [-0.35, 0, -0.1], SR: [0.8], p: 0.8 },
+  { t: 1.8, y: 0.19, x: 1, H: [-1.5], S: [-0.2], C: [-0.2], N: [-0.3, 0.1], AL: [0.35, 0, 1.0], AR: [0.3, 0, -0.9], FL: [-0.9], FR: [-1.0], LL: [-0.5, 0, 0.1], SL: [1.05], LR: [-0.35, 0, -0.1], SR: [0.8], p: 0.8 },
   { t: 2.2, y: 0.13, x: 0.8, H: [-1.5], S: [0.32], C: [0.35], N: [0.5, -0.4], AL: [-0.8, 0, 0.3], AR: [-0.9, 0, -0.3], FL: [-1.4], FR: [-1.3], LL: [-0.9], SL: [1.3], LR: [-0.3], SR: [0.5], p: 0.1 },
-  { t: 2.75, y: 0.31, x: 1.3, H: [-1.45, 0, 0.12], S: [-0.5], C: [-0.55], N: [-0.85, 0.3], AL: [0.5, 0, 1.2], AR: [0.2, 0, -1.2], FL: [-0.5], FR: [-1.6], LL: [-0.6, 0, 0.2], SL: [1.3], LR: [-0.6, 0, -0.2], SR: [1.3], p: 0.9 },
+  { t: 2.75, y: 0.21, x: 1.3, H: [-1.45, 0, 0.12], S: [-0.24], C: [-0.24], N: [-0.34, 0.3], AL: [0.5, 0, 1.2], AR: [0.2, 0, -1.2], FL: [-0.5], FR: [-1.6], LL: [-0.6, 0, 0.2], SL: [1.3], LR: [-0.6, 0, -0.2], SR: [1.3], p: 0.9 },
   { t: 3.3, y: 0.14, x: 1, H: [-1.5, 0.3, 0], S: [0.5, 0.2], C: [0.4, 0.2], N: [0.6, 0.3], AL: [-1.0, 0, -0.1], AR: [-1.1, 0, 0.1], FL: [-1.9], FR: [-1.8], LL: [-1.6], SL: [2.0], LR: [-1.2], SR: [1.7], p: 0.2 },
   { t: 4.0, y: 0.13, x: 0.1, H: [-1.54], S: [0.05], C: [0.05], N: [0, 0.1], AL: [0, 0, 0.5], AR: [0, 0, -0.5], LL: [-0.3, 0, 0.1], SL: [0.6], LR: [-0.15, 0, -0.1], SR: [0.3], p: 0.4 },
   { t: 5.2, y: 0.13, H: [-1.54], S: [0.05], C: [0.05], N: [0, 0], AL: [0, 0, 0.5], AR: [0, 0, -0.5], LL: [-0.3, 0, 0.1], SL: [0.6], LR: [-0.15, 0, -0.1], SR: [0.3], p: 0.4 },
@@ -145,15 +145,15 @@ const DEITA = { dead: 1, lie: 1, vira: 1, floor: 1 }, SOLTO = { dead: 1, vira: 1
 
 class Char {
   constructor(look, o = {}) {
-    this.look = look; const near = humanGeo(look, Q.low || (look.infected && !look.hd) || look.extra ? 0.6 : 1), g = near, bones = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const P = p < 0 ? [0, 0, 0, 0] : BONES[p]; b.position.set(x - P[1], y - P[2], z - P[3]); b.rotation.order = 'YXZ'; return b; });
+    this.look = look; const rp = look.real && Real.pronto(look), near = rp ? Real.mods[Real.nome(look)].g : humanGeo(look, Q.low || (look.infected && !look.hd) || look.extra ? 0.6 : 1), g = near, bones = BONES.map(([p, x, y, z]) => { const b = new THREE.Bone(); const P = p < 0 ? [0, 0, 0, 0] : BONES[p]; b.position.set(x - P[1], y - P[2], z - P[3]); b.rotation.order = 'YXZ'; return b; });
     BONES.forEach(([p], i) => { if (p >= 0) bones[p].add(bones[i]); });
     const m = this.mesh = new THREE.SkinnedMesh(g, Mat.char); m.add(bones[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
     m.boundingSphere = new THREE.Sphere(new V3(0, 0.9, 0), 1.9); m.castShadow = true; m.scale.setScalar(o.scale || look.scale || 1);
     if (look.scale < 0.8) bones[3].scale.set(1.24, 1.12, 1.24); else bones[3].scale.set(1.015, 0.868, 0.985); // cabeça na proporção real (a de criança é maior)
-    this.geos = [near, humanGeo(look, 0.4)]; this.lodR = (look.infected ? 9 : 7) * m.scale.x * (Q.low ? 0.7 : 1);
+    this.geos = [near, rp ? near : humanGeo(look, 0.4)]; this.lodR = (look.infected ? 9 : 7) * m.scale.x * (Q.low ? 0.7 : 1);
     this.bones = bones; this.pos = m.position; this.yaw = 0; this.speed = 0; this.phase = rnd(TAU); this.gait = o.gait || 'human'; this.stance = null; this.crouch = 0; this.aim = 0; this.aimPitch = 0;
     this.cur = new Float32Array(48); this.tgt = new Float32Array(48); // 0 a 35 juntas, 36 altura, 38 e 39 pés, 40 e 41 deslocamento do quadril
-    this.sd = rnd(100); this.m = Math.random() < 0.5 ? -1 : 1; this.phase = Math.random(); this.kl = 14; this.ready = 0; this.acc = 0; this.bank = 0; this.osp = 0; this.oyaw = 0; this.ox = this.oz = null; this.dir = [0, 1]; this.fd = 0; this.rise = 0; this.stm = rnd(2, 6); this.tic = [0, 0, 0]; this.hv = 1; this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = look.old ? 0.9 : 0; this.brow = 0; this.mth = 0; this.held = {}; if (look.real) { Real.carrega(); Real.poe(this); }
+    this.sd = rnd(100); this.m = Math.random() < 0.5 ? -1 : 1; this.phase = Math.random(); this.kl = 14; this.ready = 0; this.acc = 0; this.bank = 0; this.osp = 0; this.oyaw = 0; this.ox = this.oz = null; this.dir = [0, 1]; this.fd = 0; this.rise = 0; this.stm = rnd(2, 6); this.tic = [0, 0, 0]; this.hv = 1; this.act = null; this.t = rnd(10); this.lookY = 0; this.talking = 0; this.gk = 0; this.gest = 'open'; this.bl = rnd(1, 4); this.mood = look.old ? 0.9 : 0; this.brow = 0; this.mth = 0; this.held = {}; if (look.real) Real.poe(this);
   }
   // rosto e mãos do modelo realista: piscar, abrir a boca, sobrancelha e fechar a mão
   rosto(shut = 0) {
@@ -293,7 +293,7 @@ class Char {
     for (let j = 0; j < 12; j++) this.bones[j].rotation.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]); this.bones[18].rotation.x = C[38]; this.bones[19].rotation.x = C[39];
     this.bones[0].position.set(C[40], C[36], C[41]); this.mesh.rotation.y = this.yaw;
     this.contato(ik);
-    if (Game.cam && !this.m2) { const f = Game.cam.position.distanceToSquared(this.pos), R = this.lodR * (Game.cam.fov < 47 ? 1.6 : 1), far = this.mesh.geometry === this.geos[1], w = f > (far ? R * R * 0.8 : R * R) ? 1 : 0; if (this.geos[w] !== this.mesh.geometry) this.mesh.geometry = this.geos[w]; } // longe usa a malha leve
+    if (Game.cam && !this.m2) { const f = Game.cam.position.distanceToSquared(this.pos), R = this.lodR * (Game.cam.fov < 47 ? 1.6 : 1), at = Math.max(0, this.geos.indexOf(this.mesh.geometry)), R2 = R * R; let w = f > (at > 0 ? R2 * 0.8 : R2) ? 1 : 0; if (this.geos.length > 2 && f > R2 * (at > 1 ? 4 : 5)) w = 2; w = Math.min(w, this.geos.length - 1); if (this.geos[w] !== this.mesh.geometry) this.mesh.geometry = this.geos[w]; } // longe usa a malha leve
     // rosto: pisca, abre a boca nas sílabas e mexe as sobrancelhas
     const an = this.act && this.act.name, b13 = this.bones; if ((this.bl -= dt) < -0.12) this.bl = rnd(1.6, 5); const shut = this.olhos !== undefined ? this.olhos : this.stance === 'dead' && !z || this.sleep ? 1 : this.bl < 0 ? 1 : 0.001; b13[14].scale.set(shut > 0.5 ? 1 : 0.001, shut, shut > 0.5 ? 1 : 0.001);
     const op = an === 'scream' || an === 'bite' ? 1 : an === 'claw' || an === 'slam' || an === 'hit' ? 0.75 : this.talking > 0 ? clamp(Math.max(0, Math.sin(t * 12.4 + Math.sin(t * 3.7) * 1.7)) * (0.30 + 0.75 * Math.abs(Math.sin(t * 2.6 + 1))) * smooth((Math.sin(t * 1.7) + 0.93) * 5)) : this.boca !== undefined ? this.boca : z ? 0.18 + Math.sin(t * 2.2) * 0.12 : 0; this.mth = damp(this.mth, op, 26, dt); b13[13].rotation.x = this.mth * (z ? 0.42 : 0.24); b13[20].position.y = 0.0685 + this.mth * 0.0042; b13[20].position.z = 0.09 + this.mth * 0.0012;
@@ -312,12 +312,12 @@ class Char {
   // ---------- transformação ----------
   // duas peles no mesmo esqueleto: a infecção avança do pescoço e troca uma pela outra
   infectar(look) {
-    const v = this.vt = { value: 0 }, [a, b] = [0, 1].map((l) => Hdr.poe(charMaterial({ v, l }))), m = this.mesh, det = Q.low ? 0.6 : 1; this.lk2 = look; m.geometry = humanGeo(this.look, det); m.material = a; const m2 = this.m2 = new THREE.SkinnedMesh(humanGeo(look, det), b); m2.bind(m.skeleton, m.bindMatrix); m2.boundingSphere = m.boundingSphere; m2.castShadow = false; m.add(m2); this.vq = 0; this.va = 0; return this;
+    const v = this.vt = { value: 0 }; if (look.real) { this.lk2 = look; this.vq = 0; this.va = 0; Real.poe(this); if (this.real) return this; } const [a, b] = [0, 1].map((l) => Hdr.poe(charMaterial({ v, l }))), m = this.mesh, det = Q.low ? 0.6 : 1; this.lk2 = look; m.geometry = humanGeo(this.look, det); m.material = a; const m2 = this.m2 = new THREE.SkinnedMesh(humanGeo(look, det), b); m2.bind(m.skeleton, m.bindMatrix); m2.boundingSphere = m.boundingSphere; m2.castShadow = false; m.add(m2); this.vq = 0; this.va = 0; return this;
   }
   // fim da transformação: vira de vez o infectado, no lugar em que ficou de pé
   virou(gait = 'recent') {
     const z = this.cur[41] * this.mesh.scale.x; this.pos.x += Math.sin(this.yaw) * z; this.pos.z += Math.cos(this.yaw) * z; this.cur[41] = 0; this.stance = null; this.look = this.lk2; this.gait = gait; this.boca = this.olhos = undefined;
-    const m = this.mesh; m.remove(this.m2); this.m2.material.dispose(); m.material.dispose(); m.material = Mat.char; this.m2 = null; this.geos = [humanGeo(this.look, 0.6), humanGeo(this.look, 0.4)]; m.geometry = this.geos[0]; this.ox = null;
+    const m = this.mesh; if (this.real) { const v = this.vt; this.vt = null; m.material.dispose(); Real.poe(this); this.vt = v; this.ox = null; return; } m.remove(this.m2); this.m2.material.dispose(); m.material.dispose(); m.material = Mat.char; this.m2 = null; this.geos = [humanGeo(this.look, 0.6), humanGeo(this.look, 0.4)]; m.geometry = this.geos[0]; this.ox = null;
   }
   vira(dt, T, s, F) {
     const q = this.vq += dt * this.va, n = VIRA.length; let i = 0; while (i < n - 2 && VIRA[i + 1].t < q) i++; const A = VIRA[i], B = VIRA[i + 1], w = smooth((q - A.t) / (B.t - A.t)), t = this.t, tr = lerp(A.x || 0, B.x || 0, w), L = (a, b, o) => lerp(a === undefined ? o : a, b === undefined ? o : b, w);

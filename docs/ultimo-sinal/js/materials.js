@@ -35,11 +35,11 @@ const TexMat = {
   one(nome, tipo, max) {
     const k = nome + '_' + tipo; if (this.all[k]) return this.all[k];
     const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = nome === 'caio' ? 'rgba(150,102,74,.02)' : tipo === 'cor' ? '#a8a49c' : tipo === 'relevo' ? '#8080ff' : '#ffc000'; g.fillRect(0, 0, 1, 1);
-    const t = this.all[k] = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Q.low ? 1 : 2; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace;
+    const t = this.all[k] = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace;
     const im = new Image(); im.decoding = 'async';
     im.onload = () => {
       URL.revokeObjectURL(im.src);
-      let src = im; const lado = max || (Q.low ? 512 : 1024);
+      let src = im; const lado = max || (Q.low && tipo !== 'cor' ? 512 : 1024);
       if (im.width > lado) { src = document.createElement('canvas'); src.width = src.height = lado; const x = src.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, lado, lado); }
       t.dispose(); t.image = src; t.needsUpdate = true; t.pronta = true;
     };
@@ -50,7 +50,7 @@ const TexMat = {
   // várias imagens numa pilha só: os personagens usam muitos panos e o celular aceita poucas imagens por material
   pilha(nomes, tipo) {
     const k = 'pilha_' + tipo; if (this.all[k]) return this.all[k]; const n = nomes.length, lado = Q.low ? (tipo === 'brilho' ? 256 : 512) : tipo === 'brilho' ? 512 : 1024, c0 = tipo === 'cor' ? [168, 164, 156, 255] : tipo === 'relevo' ? [128, 128, 255, 255] : [128, 192, 128, 255];
-    const t = this.all[k] = new THREE.DataArrayTexture(new Uint8Array(nomes.flatMap(() => c0)), 1, 1, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Q.low ? 2 : 4; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+    const t = this.all[k] = new THREE.DataArrayTexture(new Uint8Array(nomes.flatMap(() => c0)), 1, 1, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     Promise.all(nomes.map((nome) => fetch(`tex/${nome}_${tipo}.${tipo === 'cor' ? 'webp' : 'jpg'}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(b); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = mal; im.src = u; })))).then((ims) => {
       const d = new Uint8Array(lado * lado * 4 * n), c = document.createElement('canvas'); c.width = c.height = lado; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.setTransform(1, 0, 0, -1, 0, lado); // de cabeça para baixo, como as outras imagens
       ims.forEach((im, i) => { x.drawImage(im, 0, 0, lado, lado); d.set(x.getImageData(0, 0, lado, lado).data, i * lado * lado * 4); });
