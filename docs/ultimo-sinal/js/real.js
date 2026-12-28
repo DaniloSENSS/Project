@@ -59,7 +59,7 @@ const Real = {
     const z = look.infected, mt = look.blood && !z, o = { v: v || { value: z || mt ? 1 : 0 }, tom: z ? (SKIN[look.skin] || look.skin) : mt ? '#a99a8c' : (SKIN[fim && fim.skin] || (fim && fim.skin) || SKIN.z), veia: z || v ? 1 : 0, sang: look.blood ? 1 : z ? 0.7 : 0, mord: look.mordido ? 1 : 0, olho: z || v ? (look.eyes === 0 ? 2 : 1) : 0 };
     if (v) return this.material(M, o); o.sem = (look.top || 'aaa').charCodeAt(3) * 1.7 % 9; const k = JSON.stringify([o.sem, o.v.value, o.tom, o.veia, o.sang, o.mord, o.olho]); return M.mats[k] || (M.mats[k] = this.material(M, o));
   },
-  ambiente() { for (const n in this.mods) for (const k in this.mods[n].mats) Hdr.poe(this.mods[n].mats[k]); },
+  ambiente() { Obj.ambiente(); for (const n in this.mods) for (const k in this.mods[n].mats) Hdr.poe(this.mods[n].mats[k]); },
   malha(b, M) {
     const v = new DataView(b), hl = v.getUint32(0, true), H = M.H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), n = H.n; let o = 4 + hl;
     const le = (T, q) => { const a = new T(b, o, q); o += Math.ceil(a.byteLength / 4) * 4; return a; };

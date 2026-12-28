@@ -15,3 +15,13 @@ Junta o corpo `Police_Male_04` e a cabeça `Police_Male_06` do [Microsoft Rocket
 2. `PULA=pistol node pessoa.mjs src <Avatar> saida` grava a malha (perto, média e longe) e um `.json` usado no passo seguinte.
 3. `python3 pessoas.py src saida saida <Avatar>` junta as texturas e aplica as mudanças de pele, cabelo e roupa.
 4. Copie os três arquivos para `modelos/` e `tex/` com o nome do personagem.
+
+# Objetos do cenário
+
+Modelos da [Poly Haven](https://polyhaven.com) (CC0). A tabela no começo de `objetos.py` diz qual modelo virou cada objeto e o alvo de triângulos.
+
+1. `python3 -I baixa_objetos.py covered_car Barrel_01 ...` baixa os modelos em `src/`.
+2. `python3 -I objetos.py src saida` junta peças e texturas; `node simplifica.mjs saida carro barril ...` reduz a malha.
+3. Copie `obj_*.bin` para `modelos/` e `obj_*_cor.webp` e `obj_*_relevo.jpg` para `tex/`.
+
+Os carros sem lona e a ambulância são gerados por código em `js/carros.js`.

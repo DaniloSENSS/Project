@@ -22,3 +22,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------
+Os arquivos obj_*.bin desta pasta e as texturas tex/obj_* são derivados de modelos da Poly Haven (https://polyhaven.com),
+em domínio público (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/), reduzidos para este jogo.
+A lista de quais modelos foram usados está em tools/realista/objetos.py.

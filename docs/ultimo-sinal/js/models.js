@@ -95,6 +95,8 @@ const charGeoCache = {};
 // a forma dos personagens fica em people.js
 let handMat;
 function propMesh(kind) { // objetos de mão
+  const real = { gun: ['pistola', 0.95], gunsil: ['pistola', 0.95], rifle: ['fuzil', 0.82] }[kind], arma = real && Obj.solto(...real);
+  if (arma) { const G = new THREE.Group(); arma.position.set(0, kind === 'rifle' ? -0.16 : -0.06, kind === 'rifle' ? 0.12 : 0.02); G.add(arma); if (kind === 'gunsil') { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.15, 12), new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.5, metalness: 0.5 })); s.rotation.x = Math.PI / 2; s.position.set(0, -0.006, 0.255); G.add(s); } return G; }
   const g = new Geo(), b = (x, y, z, w, h, d, c, o) => g.box(x, y, z, w, h, d, col(c), Object.assign({ ao: 0.9, bottom: 1 }, o));
   if (kind === 'pipe') { b(0, -0.05, 0.28, 0.026, 0.026, 0.78, '#a33a2c'); b(0, -0.05, 0.68, 0.03, 0.09, 0.03, '#a33a2c'); b(0, -0.05, -0.05, 0.03, 0.03, 0.14, '#22201f'); }
   if (kind === 'gun') { b(0, -0.05, 0.08, 0.03, 0.05, 0.21, '#3b4046'); b(0, -0.13, 0.0, 0.028, 0.1, 0.05, '#1d1c1c', { rx: 0.2 }); }
