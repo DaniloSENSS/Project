@@ -32,14 +32,14 @@ function ruidoTex() {
 // cada imagem começa com uma cor média de 1 ponto e é trocada quando o arquivo chega: o jogo nunca espera
 const TexMat = {
   all: {},
-  one(nome, tipo) {
+  one(nome, tipo, max) {
     const k = nome + '_' + tipo; if (this.all[k]) return this.all[k];
-    const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = tipo === 'cor' ? '#a8a49c' : tipo === 'relevo' ? '#8080ff' : '#ffc000'; g.fillRect(0, 0, 1, 1);
+    const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = nome === 'caio' ? 'rgba(150,102,74,.02)' : tipo === 'cor' ? '#a8a49c' : tipo === 'relevo' ? '#8080ff' : '#ffc000'; g.fillRect(0, 0, 1, 1);
     const t = this.all[k] = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Q.low ? 1 : 2; if (tipo === 'cor') t.colorSpace = THREE.SRGBColorSpace;
     const im = new Image(); im.decoding = 'async';
     im.onload = () => {
       URL.revokeObjectURL(im.src);
-      let src = im; const lado = Q.low ? 512 : 1024;
+      let src = im; const lado = max || (Q.low ? 512 : 1024);
       if (im.width > lado) { src = document.createElement('canvas'); src.width = src.height = lado; const x = src.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, lado, lado); }
       t.dispose(); t.image = src; t.needsUpdate = true; t.pronta = true;
     };
